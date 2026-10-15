@@ -141,21 +141,21 @@
 
                             <form id="candidateLoginForm" class="login-form" novalidate>
                                 <label class="login-field" for="loginUsername">
-                                    <span class="login-field-label">Username or email</span>
+                                    <span class="login-field-label">Registered email</span>
                                     <span class="login-input-wrap">
-                                        <i data-lucide="user" class="login-input-icon" aria-hidden="true"></i>
-                                        <input id="loginUsername" name="username" type="text" autocomplete="username" required
-                                            placeholder="you@email.com or username" autocapitalize="none" spellcheck="false">
+                                        <i data-lucide="mail" class="login-input-icon" aria-hidden="true"></i>
+                                        <input id="loginUsername" name="username" type="email" autocomplete="username" required
+                                            placeholder="you@email.com" autocapitalize="none" spellcheck="false" inputmode="email">
                                     </span>
                                     <span class="login-field-error" id="loginUsernameError" role="alert"></span>
                                 </label>
 
                                 <label class="login-field" for="loginPassword">
-                                    <span class="login-field-label">Password</span>
+                                    <span class="login-field-label">Passkey</span>
                                     <span class="login-input-wrap">
                                         <i data-lucide="lock" class="login-input-icon" aria-hidden="true"></i>
                                         <input id="loginPassword" name="password" type="password" autocomplete="current-password" required
-                                            placeholder="Enter your password" minlength="6">
+                                            placeholder="Enter your registration passkey">
                                         <button type="button" class="login-password-toggle" id="toggleLoginPassword"
                                             aria-label="Show password" aria-pressed="false">
                                             <i data-lucide="eye" aria-hidden="true"></i>
@@ -197,23 +197,23 @@
                                     <i data-lucide="key-round"></i>
                                 </div>
                                 <h2 id="forgotPanelTitle">Reset password</h2>
-                                <p>We will send reset instructions to your registered email.</p>
+                                <p>Enter your registered email. We will send password assistance if an account exists.</p>
                             </div>
 
                             <form id="forgotPasswordForm" class="login-form" novalidate>
-                                <label class="login-field" for="forgotIdentifier">
-                                    <span class="login-field-label">Username or email</span>
+                                <label class="login-field" for="forgotUsername">
+                                    <span class="login-field-label">Registered email</span>
                                     <span class="login-input-wrap">
                                         <i data-lucide="mail" class="login-input-icon" aria-hidden="true"></i>
-                                        <input id="forgotIdentifier" name="identifier" type="text" required
-                                            placeholder="Same email used during registration" autocapitalize="none" spellcheck="false"
-                                            autocomplete="username">
+                                        <input id="forgotUsername" name="username" type="email" required
+                                            placeholder="you@email.com" autocapitalize="none" spellcheck="false"
+                                            autocomplete="username" inputmode="email">
                                     </span>
-                                    <span class="login-field-error" id="forgotIdentifierError" role="alert"></span>
+                                    <span class="login-field-error" id="forgotUsernameError" role="alert"></span>
                                 </label>
 
                                 <button type="submit" class="btn-tbf btn-primary btn-glow login-submit-btn" id="forgotSubmitBtn">
-                                    <span class="login-btn-label">Send reset link</span>
+                                    <span class="login-btn-label">Send assistance email</span>
                                     <span class="login-btn-spinner" aria-hidden="true"></span>
                                 </button>
                             </form>
@@ -255,6 +255,6 @@
     <script src="../js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/lucide@0.469.0"></script>
     <script src="../js/ui.js?v=20260809a"></script>
-    <script src="../js/login-portal.js?v=20261012b"></script>
+    <script src="../js/login-portal.js?v=20261015a"></script>
 </body>
 </html>

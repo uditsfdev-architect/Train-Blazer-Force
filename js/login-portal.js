@@ -2,11 +2,12 @@
 (function () {
   "use strict";
 
-  const SALESFORCE_SITE_BASE =
+  /** Same org + site as registration APIs; site home: …/trainblazerforce */
+  const SALESFORCE_SITE_ORIGIN =
     "https://d2v000001uzk4eao-dev-ed.my.salesforce-sites.com";
 
   const LOGIN_PORTAL_CONFIG = {
-    portalRestUrl: `${SALESFORCE_SITE_BASE}/services/apexrest/portal`,
+    portalRestUrl: `${SALESFORCE_SITE_ORIGIN}/services/apexrest/portal`,
     postLoginRedirect: "../index.html",
     sessionKey: "tbf_candidate_session",
     supportEmail: "support@trainblazerforce.com",
@@ -49,17 +50,14 @@
     );
   }
 
+  /** Matches PortalAuthAPI.APIResponse { success, message, action } */
   function isPortalSuccess(result) {
-    if (result?.success === false) return false;
-    if (result?.success === true) return true;
-    if (result?.isSuccess === false) return false;
-    if (result?.isSuccess === true) return true;
-    if (result?.status === "error" || result?.status === "failed") return false;
-    return true;
+    return result?.success === true;
   }
 
   /**
-   * Salesforce portal REST: /services/apexrest/portal?reqtype=verifyLogin|forgetpassword
+   * PortalAuthAPI @RestResource(urlMapping='/portal/*')
+   * POST …/services/apexrest/portal?reqtype=verifyLogin|forgetpassword
    */
   async function callPortalApi(reqtype, payload) {
     const url =
@@ -118,13 +116,10 @@
     }
   }
 
-  function validateEmailLike(value) {
+  /** Login + forgot both match Candidate_Registration__c.Email__c in Apex */
+  function validateRegisteredEmail(value) {
     const v = value.trim();
-    if (!v) return false;
-    if (v.includes("@")) {
-      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-    }
-    return v.length >= 3;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
   }
 
   function switchPanel(panelId) {
@@ -173,13 +168,10 @@
     });
   }
 
-  async function apiForgotPassword(identifier) {
-    const trimmed = identifier.trim();
-    const payload = { email: trimmed };
-    if (!trimmed.includes("@")) {
-      payload.username = trimmed;
-    }
-    return callPortalApi(PORTAL_REQ.forgetPassword, payload);
+  async function apiForgotPassword(username) {
+    return callPortalApi(PORTAL_REQ.forgetPassword, {
+      username: username.trim(),
+    });
   }
 
   function isAuthFailure(err) {
@@ -238,15 +230,15 @@
       const remember = $("#rememberMe")?.checked;
 
       let valid = true;
-      if (!validateEmailLike(username)) {
-        setFieldError(usernameInput, usernameError, "Enter a valid username or email.");
+      if (!validateRegisteredEmail(username)) {
+        setFieldError(usernameInput, usernameError, "Enter your registered email address.");
         valid = false;
       } else {
         setFieldError(usernameInput, usernameError, "");
       }
 
-      if (password.length < 6) {
-        setFieldError(passwordInput, passwordError, "Password must be at least 6 characters.");
+      if (!password.trim()) {
+        setFieldError(passwordInput, passwordError, "Passkey is required.");
         valid = false;
       } else {
         setFieldError(passwordInput, passwordError, "");
@@ -266,21 +258,15 @@
         saveSession(
           {
             username,
-            token: result.token || result.sessionToken || null,
-            candidateId: result.candidateId || result.contactId || null,
-            profile: result.profile || result.data || null,
+            action: result.action || PORTAL_REQ.verifyLogin,
           },
           remember
         );
 
-        const successMessage = result.message || "Signed in successfully. Redirecting…";
-        showToast(successMessage, "success");
+        showToast(result.message || "Login successful.", "success");
 
         window.setTimeout(() => {
-          window.location.href =
-            result.redirectUrl ||
-            result.redirect ||
-            LOGIN_PORTAL_CONFIG.postLoginRedirect;
+          window.location.href = LOGIN_PORTAL_CONFIG.postLoginRedirect;
         }, 600);
       } catch (err) {
         const apiMessage = portalErrorMessage(err.body, "");
@@ -315,8 +301,8 @@
 
   function initForgotForm() {
     const form = $("#forgotPasswordForm");
-    const input = $("#forgotIdentifier");
-    const errorEl = $("#forgotIdentifierError");
+    const input = $("#forgotUsername");
+    const errorEl = $("#forgotUsernameError");
     const submitBtn = $("#forgotSubmitBtn");
     const successMsg = $("#forgotSuccessMessage");
 
@@ -324,8 +310,8 @@
       e.preventDefault();
       const identifier = input?.value.trim() || "";
 
-      if (!validateEmailLike(identifier)) {
-        setFieldError(input, errorEl, "Enter the username or email used during registration.");
+      if (!validateRegisteredEmail(identifier)) {
+        setFieldError(input, errorEl, "Enter your registered email address.");
         return;
       }
       setFieldError(input, errorEl, "");
