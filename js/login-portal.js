@@ -64,15 +64,27 @@
       LOGIN_PORTAL_CONFIG.portalRestUrl +
       "?reqtype=" +
       encodeURIComponent(reqtype);
+    const body = JSON.stringify(payload);
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      keepalive: true,
-    });
+    console.log("[portal] POST URL:", url);
+    console.log("[portal] POST body:", body);
+
+    let response;
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        keepalive: true,
+      });
+    } catch (networkErr) {
+      console.error("[portal] fetch failed before Salesforce responded:", networkErr);
+      throw networkErr;
+    }
 
     const result = await parseSalesforceJson(response);
+    console.log("[portal] response status:", response.status, response.statusText);
+    console.log("[portal] response body:", result);
     const ok = response.ok && isPortalSuccess(result);
 
     if (!ok) {
