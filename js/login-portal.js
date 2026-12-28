@@ -244,52 +244,18 @@
     };
   }
 
-  function populateCandidateDashboard(session) {
-    session = normalizeStoredSession(session);
-    const welcome = $("#dashboardWelcomeName");
-    const fullNameEl = $("#dashboardFullName");
-    const emailEl = $("#dashboardEmail");
-    const subtitle = $("#dashboardSubtitle");
-
-    const greet = session.firstName || session.fullName || "Candidate";
-    if (welcome) welcome.textContent = greet;
-    if (fullNameEl) fullNameEl.textContent = session.fullName || "—";
-    if (emailEl) emailEl.textContent = session.email || session.username || "—";
-    if (subtitle && session.message) {
-      subtitle.textContent = session.message;
-    }
-
-    const showcaseTitle = $("#loginShowcaseTitle");
-    if (showcaseTitle && session.fullName) {
-      showcaseTitle.innerHTML =
-        "Hello, " +
-        escapeHtml(greet) +
-        '<br><span class="text-gradient">Your training hub</span>';
-    }
-  }
-
-  function escapeHtml(value) {
-    return String(value)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function showCandidatePortal(session) {
-    populateCandidateDashboard(session);
-    switchPanel("candidateDashboardPanel");
-    document
-      .querySelector(".login-portal-layout")
-      ?.classList.add("login-portal-layout--auth");
-    $("#loginInfoBanner")?.setAttribute("hidden", "hidden");
+    session = normalizeStoredSession(session);
+    const ui = window.TBFCandidatePortalUI;
+    if (ui) {
+      ui.showShell();
+      ui.render(session);
+    }
     initLucide();
   }
 
   function showSignInView() {
-    document
-      .querySelector(".login-portal-layout")
-      ?.classList.remove("login-portal-layout--auth");
+    window.TBFCandidatePortalUI?.hideShell();
     $("#loginInfoBanner")?.removeAttribute("hidden");
     switchPanel("loginPanel");
     $("#candidateLoginForm")?.reset();

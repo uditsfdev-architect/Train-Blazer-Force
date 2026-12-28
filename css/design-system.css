@@ -5438,3 +5438,541 @@ body.login-portal-page {
     animation: none;
   }
 }
+
+/* =========================================================
+   Signed-in candidate portal (/loginportal — authenticated)
+   ========================================================= */
+
+body.login-portal-page--authenticated .login-portal-main {
+  padding-top: calc(var(--nav-h) + 0.75rem);
+}
+
+.candidate-portal-container {
+  max-width: 1180px;
+  padding-bottom: 2.5rem;
+}
+
+.candidate-portal-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin-bottom: clamp(1.25rem, 3vw, 2rem);
+}
+
+.candidate-portal-title {
+  margin: 0.35rem 0 0.5rem;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.candidate-portal-lead {
+  margin: 0;
+  color: var(--text-secondary);
+  max-width: 36rem;
+  font-size: 1.02rem;
+}
+
+.candidate-portal-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.candidate-portal-support {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.candidate-portal-stats {
+  display: grid;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .candidate-portal-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.candidate-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.05rem;
+  border-radius: var(--radius);
+  background: rgba(17, 24, 39, 0.78);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-soft);
+}
+
+.candidate-stat-card h3 {
+  margin: 0 0 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.candidate-stat-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.candidate-stat-card--ring {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .candidate-stat-card--ring {
+    grid-column: span 1;
+  }
+}
+
+.candidate-stat-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.candidate-stat-icon.purple {
+  background: rgba(124, 58, 237, 0.14);
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  color: #a78bfa;
+}
+
+.candidate-stat-icon.green {
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: var(--accent-green);
+}
+
+.candidate-progress-ring {
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+}
+
+.candidate-progress-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 8;
+}
+
+.candidate-progress-ring-fill {
+  fill: none;
+  stroke: var(--accent-blue);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+  transition: stroke-dashoffset 0.6s ease;
+}
+
+.candidate-progress-ring-text {
+  fill: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.candidate-portal-section {
+  margin-bottom: 1.75rem;
+}
+
+.candidate-section-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+.candidate-section-lead {
+  margin: -0.35rem 0 1rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.candidate-journey-head h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.15rem;
+}
+
+.candidate-journey-head p {
+  margin: 0 0 0.85rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.candidate-journey-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-bottom: 1.1rem;
+}
+
+.candidate-journey-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-blue), #7c3aed);
+  transition: width 0.55s ease;
+}
+
+.candidate-milestone-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+
+@media (max-width: 640px) {
+  .candidate-milestone-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.65rem;
+  }
+}
+
+.candidate-milestone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.45rem;
+}
+
+.candidate-milestone-node {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.candidate-milestone--done .candidate-milestone-node {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: var(--accent-green);
+}
+
+.candidate-milestone--current .candidate-milestone-node {
+  background: rgba(0, 161, 224, 0.16);
+  border-color: rgba(0, 161, 224, 0.45);
+  color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(0, 161, 224, 0.12);
+}
+
+.candidate-milestone-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.candidate-milestone-connector {
+  display: none;
+}
+
+.candidate-portal-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 992px) {
+  .candidate-portal-grid {
+    grid-template-columns: 260px 1fr;
+    align-items: start;
+  }
+}
+
+.candidate-profile-card--portal {
+  margin-bottom: 1rem;
+}
+
+.candidate-portal-tip {
+  display: flex;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-xs);
+  background: rgba(124, 58, 237, 0.08);
+  border: 1px solid rgba(124, 58, 237, 0.22);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.candidate-portal-tip svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: #a78bfa;
+}
+
+.candidate-portal-tip p {
+  margin: 0;
+}
+
+.candidate-schedule-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .candidate-schedule-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .candidate-schedule-card--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.candidate-schedule-card {
+  padding: 1rem 1.05rem;
+  border-radius: var(--radius);
+  background: rgba(17, 24, 39, 0.72);
+  border: 1px solid var(--border);
+}
+
+.candidate-schedule-card-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.65rem;
+}
+
+.candidate-schedule-card-icon.blue {
+  background: rgba(0, 161, 224, 0.14);
+  color: var(--accent-blue);
+}
+
+.candidate-schedule-card-icon.purple {
+  background: rgba(124, 58, 237, 0.14);
+  color: #a78bfa;
+}
+
+.candidate-schedule-card-icon.green {
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--accent-green);
+}
+
+.candidate-schedule-card h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.candidate-schedule-value {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.candidate-schedule-meta {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.candidate-slot-list {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.candidate-slot-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.candidate-slot-list svg {
+  width: 14px;
+  height: 14px;
+}
+
+.candidate-slot-muted,
+.candidate-slot-more {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.candidate-curriculum.tbf-accordion {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.candidate-phase.tbf-acc-item {
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: rgba(17, 24, 39, 0.65);
+  overflow: hidden;
+}
+
+.candidate-phase-trigger {
+  width: 100%;
+}
+
+.candidate-phase-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.candidate-phase-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 161, 224, 0.12);
+  color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.candidate-phase-title {
+  display: block;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.candidate-phase-sub {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-top: 0.1rem;
+}
+
+.candidate-phase-tag {
+  margin-left: auto;
+  margin-right: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.candidate-phase-summary {
+  margin: 0 0 0.85rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.candidate-topic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.candidate-topic {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.55rem 0.65rem;
+  align-items: center;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius-xs);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid transparent;
+}
+
+.candidate-topic--current {
+  border-color: rgba(0, 161, 224, 0.35);
+  background: rgba(0, 161, 224, 0.08);
+}
+
+.candidate-topic--done {
+  opacity: 0.88;
+}
+
+.candidate-topic-marker {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+}
+
+.candidate-topic--done .candidate-topic-marker {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--accent-green);
+}
+
+.candidate-topic--current .candidate-topic-marker {
+  background: rgba(0, 161, 224, 0.18);
+  color: var(--accent-blue);
+}
+
+.candidate-topic-title {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.candidate-topic-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.candidate-topic--current .candidate-topic-badge {
+  color: var(--accent-blue);
+}
+
+.candidate-topic--done .candidate-topic-badge {
+  color: var(--accent-green);
+}
+
+@media (max-width: 520px) {
+  .candidate-topic {
+    grid-template-columns: auto 1fr;
+  }
+
+  .candidate-topic-badge {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: -0.25rem;
+  }
+}

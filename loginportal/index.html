@@ -20,7 +20,7 @@
     <link href="../css/bootstrap.min.css" rel="stylesheet">
     <link href="../css/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/templatemo-topic-listing.css?v=20260915a" rel="stylesheet">
-    <link href="../css/design-system.css?v=20261228a" rel="stylesheet">
+    <link href="../css/design-system.css?v=20261228c" rel="stylesheet">
 </head>
 <body class="login-portal-page" id="top">
     <a class="visually-hidden-focusable" href="#main">Skip to content</a>
@@ -79,7 +79,67 @@
     </aside>
 
     <main id="main" class="login-portal-main">
-        <div class="container-tbf login-portal-container">
+        <!-- Signed-in experience -->
+        <div id="candidatePortalRoot" class="candidate-portal" hidden>
+            <div class="container-tbf candidate-portal-container">
+                <header class="candidate-portal-top reveal is-visible">
+                    <div>
+                        <div class="section-eyebrow">Candidate portal</div>
+                        <h1 id="portalHeroTitle" class="candidate-portal-title">Welcome back</h1>
+                        <p id="portalHeroLead" class="candidate-portal-lead">Your training hub</p>
+                    </div>
+                    <div class="candidate-portal-top-actions">
+                        <a href="../contact.html" class="btn-tbf btn-ghost candidate-portal-support">
+                            <i data-lucide="life-buoy" aria-hidden="true"></i> Support
+                        </a>
+                        <button type="button" class="btn-tbf btn-ghost" id="candidateSignOutBtn">Sign out</button>
+                    </div>
+                </header>
+
+                <section class="candidate-portal-stats reveal is-visible" id="portalProgressStats" aria-label="Progress overview"></section>
+
+                <section class="candidate-portal-section reveal is-visible" aria-labelledby="portalJourneyHeading">
+                    <div id="portalJourneyTrack"></div>
+                </section>
+
+                <div class="candidate-portal-grid reveal is-visible">
+                    <aside class="candidate-portal-sidebar" aria-labelledby="portalProfileHeading">
+                        <h2 id="portalProfileHeading" class="candidate-section-title">Profile</h2>
+                        <div class="candidate-profile-card candidate-profile-card--portal">
+                            <dl class="candidate-profile-details">
+                                <div class="candidate-profile-row">
+                                    <dt>Name</dt>
+                                    <dd id="portalProfileName">—</dd>
+                                </div>
+                                <div class="candidate-profile-row">
+                                    <dt>Email</dt>
+                                    <dd id="portalProfileEmail">—</dd>
+                                </div>
+                            </dl>
+                        </div>
+                        <div class="candidate-portal-tip">
+                            <i data-lucide="bell-ring" aria-hidden="true"></i>
+                            <p>Mentor announcements and batch changes will appear here when your center enables live updates from Salesforce.</p>
+                        </div>
+                    </aside>
+
+                    <div class="candidate-portal-main-col">
+                        <section class="candidate-portal-section" aria-labelledby="portalScheduleHeading">
+                            <h2 id="portalScheduleHeading" class="candidate-section-title">Schedule &amp; timings</h2>
+                            <div class="candidate-schedule-grid" id="portalScheduleGrid"></div>
+                        </section>
+
+                        <section class="candidate-portal-section" aria-labelledby="portalCurriculumHeading">
+                            <h2 id="portalCurriculumHeading" class="candidate-section-title">Curriculum · topic by topic</h2>
+                            <p class="candidate-section-lead">Expand each track to see topics. Progress syncs when your trainers update completion in Salesforce.</p>
+                            <div class="candidate-curriculum tbf-accordion" id="portalCurriculum"></div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container-tbf login-portal-container" id="loginAuthShell">
             <div class="login-portal-layout reveal is-visible">
                 <aside class="login-portal-showcase" aria-labelledby="loginShowcaseTitle">
                     <div class="login-portal-showcase-inner">
@@ -225,43 +285,6 @@
                             </p>
                         </section>
 
-                        <!-- Signed-in candidate hub -->
-                        <section class="login-panel login-panel--dashboard" id="candidateDashboardPanel" aria-labelledby="dashboardPanelTitle" hidden>
-                            <div class="login-panel-head">
-                                <div class="login-panel-icon green" aria-hidden="true">
-                                    <i data-lucide="user-round-check"></i>
-                                </div>
-                                <h2 id="dashboardPanelTitle">
-                                    Welcome, <span id="dashboardWelcomeName">Candidate</span>
-                                </h2>
-                                <p id="dashboardSubtitle">Your Train Blazer Force candidate portal is ready.</p>
-                            </div>
-
-                            <div class="candidate-profile-card" aria-labelledby="dashboardProfileTitle">
-                                <h3 id="dashboardProfileTitle" class="candidate-profile-title">Your details</h3>
-                                <dl class="candidate-profile-details">
-                                    <div class="candidate-profile-row">
-                                        <dt>Name</dt>
-                                        <dd id="dashboardFullName">—</dd>
-                                    </div>
-                                    <div class="candidate-profile-row">
-                                        <dt>Registered email</dt>
-                                        <dd id="dashboardEmail">—</dd>
-                                    </div>
-                                </dl>
-                            </div>
-
-                            <div class="login-alert login-alert--info" role="status">
-                                <i data-lucide="layout-dashboard" aria-hidden="true"></i>
-                                <span>Track modules, milestones, and batch updates here as your program content is published.</span>
-                            </div>
-
-                            <div class="candidate-dashboard-actions">
-                                <a href="../courses.html" class="btn-tbf btn-primary btn-glow">Browse courses</a>
-                                <button type="button" class="btn-tbf btn-ghost" id="candidateSignOutBtn">Sign out</button>
-                            </div>
-                        </section>
-
                         <!-- Success state (forgot password) -->
                         <section class="login-panel login-panel--success" id="forgotSuccessPanel" aria-live="polite" hidden>
                             <div class="login-success-icon" aria-hidden="true">
@@ -292,6 +315,8 @@
     <script src="../js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/lucide@0.469.0"></script>
     <script src="../js/ui.js?v=20260809a"></script>
-    <script src="../js/login-portal.js?v=20261228b"></script>
+    <script src="../js/candidate-portal-data.js?v=20261228c"></script>
+    <script src="../js/candidate-portal-ui.js?v=20261228c"></script>
+    <script src="../js/login-portal.js?v=20261228c"></script>
 </body>
 </html>
