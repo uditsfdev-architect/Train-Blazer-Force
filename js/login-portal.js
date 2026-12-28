@@ -8,7 +8,6 @@
 
   const LOGIN_PORTAL_CONFIG = {
     portalRestUrl: `${SALESFORCE_SITE_ORIGIN}/services/apexrest/portal`,
-    postLoginRedirect: "../index.html",
     sessionKey: "tbf_candidate_session",
     supportEmail: "support@trainblazerforce.com",
   };
@@ -50,7 +49,7 @@
     );
   }
 
-  /** Matches PortalAuthAPI.APIResponse { success, message, action } */
+  /** Matches PortalAuthAPI.APIResponse { success, message, action, candidate? } */
   function isPortalSuccess(result) {
     return result?.success === true;
   }
@@ -173,6 +172,144 @@
     }
   }
 
+  function loadSession() {
+    let raw = null;
+    try {
+      raw =
+        localStorage.getItem(LOGIN_PORTAL_CONFIG.sessionKey) ||
+        sessionStorage.getItem(LOGIN_PORTAL_CONFIG.sessionKey);
+    } catch (_) {}
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearSession() {
+    try {
+      localStorage.removeItem(LOGIN_PORTAL_CONFIG.sessionKey);
+      sessionStorage.removeItem(LOGIN_PORTAL_CONFIG.sessionKey);
+    } catch (_) {}
+  }
+
+  /** Reads display fields from APIResponse.candidate (camelCase JSON from Apex). */
+  function candidateProfileFromApiResult(result, loginEmail) {
+    const raw =
+      result?.candidate && typeof result.candidate === "object"
+        ? result.candidate
+        : {};
+    const candidate = { ...raw };
+    const firstName = String(candidate.firstName ?? "").trim();
+    const lastName = String(candidate.lastName ?? "").trim();
+    const email =
+      String(candidate.email ?? loginEmail ?? "").trim();
+    const fullName =
+      String(candidate.fullName ?? candidate.name ?? "").trim() ||
+      [firstName, lastName].filter(Boolean).join(" ") ||
+      email ||
+      "Candidate";
+
+    return {
+      candidate,
+      firstName,
+      lastName,
+      email,
+      fullName,
+    };
+  }
+
+  function normalizeStoredSession(session) {
+    if (!session) return null;
+    if (session.candidate && typeof session.candidate === "object") {
+      const fromCandidate = candidateProfileFromApiResult(
+        { candidate: session.candidate },
+        session.username
+      );
+      return {
+        ...session,
+        ...fromCandidate,
+      };
+    }
+    const email = (session.email || session.username || "").trim();
+    return {
+      ...session,
+      email,
+      fullName:
+        session.fullName ||
+        [session.firstName, session.lastName].filter(Boolean).join(" ") ||
+        email ||
+        "Candidate",
+    };
+  }
+
+  function populateCandidateDashboard(session) {
+    session = normalizeStoredSession(session);
+    const welcome = $("#dashboardWelcomeName");
+    const fullNameEl = $("#dashboardFullName");
+    const emailEl = $("#dashboardEmail");
+    const subtitle = $("#dashboardSubtitle");
+
+    const greet = session.firstName || session.fullName || "Candidate";
+    if (welcome) welcome.textContent = greet;
+    if (fullNameEl) fullNameEl.textContent = session.fullName || "—";
+    if (emailEl) emailEl.textContent = session.email || session.username || "—";
+    if (subtitle && session.message) {
+      subtitle.textContent = session.message;
+    }
+
+    const showcaseTitle = $("#loginShowcaseTitle");
+    if (showcaseTitle && session.fullName) {
+      showcaseTitle.innerHTML =
+        "Hello, " +
+        escapeHtml(greet) +
+        '<br><span class="text-gradient">Your training hub</span>';
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showCandidatePortal(session) {
+    populateCandidateDashboard(session);
+    switchPanel("candidateDashboardPanel");
+    document
+      .querySelector(".login-portal-layout")
+      ?.classList.add("login-portal-layout--auth");
+    $("#loginInfoBanner")?.setAttribute("hidden", "hidden");
+    initLucide();
+  }
+
+  function showSignInView() {
+    document
+      .querySelector(".login-portal-layout")
+      ?.classList.remove("login-portal-layout--auth");
+    $("#loginInfoBanner")?.removeAttribute("hidden");
+    switchPanel("loginPanel");
+    $("#candidateLoginForm")?.reset();
+  }
+
+  function initSessionGate() {
+    const session = normalizeStoredSession(loadSession());
+    if (session?.username || session?.email) {
+      showCandidatePortal(session);
+    }
+  }
+
+  function initSignOut() {
+    $("#candidateSignOutBtn")?.addEventListener("click", () => {
+      clearSession();
+      showSignInView();
+      showToast("You have been signed out.", "info");
+    });
+  }
+
   async function apiLogin(username, password) {
     return callPortalApi(PORTAL_REQ.verifyLogin, {
       username,
@@ -266,20 +403,32 @@
 
       try {
         const result = await apiLogin(username, password);
+        const profile = candidateProfileFromApiResult(result, username);
 
         saveSession(
           {
             username,
+            candidate: profile.candidate,
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            email: profile.email,
+            fullName: profile.fullName,
+            message: result.message || "Login successful.",
             action: result.action || PORTAL_REQ.verifyLogin,
           },
           remember
         );
 
         showToast(result.message || "Login successful.", "success");
-
-        window.setTimeout(() => {
-          window.location.href = LOGIN_PORTAL_CONFIG.postLoginRedirect;
-        }, 600);
+        showCandidatePortal({
+          username,
+          candidate: profile.candidate,
+          firstName: profile.firstName,
+          lastName: profile.lastName,
+          email: profile.email,
+          fullName: profile.fullName,
+          message: result.message || "Login successful.",
+        });
       } catch (err) {
         const apiMessage = portalErrorMessage(err.body, "");
         if (isAuthFailure(err)) {
@@ -368,5 +517,7 @@
     initLoginForm();
     initForgotForm();
     initInputFocusEffects();
+    initSessionGate();
+    initSignOut();
   });
 })();

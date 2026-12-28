@@ -20,7 +20,7 @@
     <link href="../css/bootstrap.min.css" rel="stylesheet">
     <link href="../css/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/templatemo-topic-listing.css?v=20260915a" rel="stylesheet">
-    <link href="../css/design-system.css?v=20261012a" rel="stylesheet">
+    <link href="../css/design-system.css?v=20261228a" rel="stylesheet">
 </head>
 <body class="login-portal-page" id="top">
     <a class="visually-hidden-focusable" href="#main">Skip to content</a>
@@ -225,6 +225,43 @@
                             </p>
                         </section>
 
+                        <!-- Signed-in candidate hub -->
+                        <section class="login-panel login-panel--dashboard" id="candidateDashboardPanel" aria-labelledby="dashboardPanelTitle" hidden>
+                            <div class="login-panel-head">
+                                <div class="login-panel-icon green" aria-hidden="true">
+                                    <i data-lucide="user-round-check"></i>
+                                </div>
+                                <h2 id="dashboardPanelTitle">
+                                    Welcome, <span id="dashboardWelcomeName">Candidate</span>
+                                </h2>
+                                <p id="dashboardSubtitle">Your Train Blazer Force candidate portal is ready.</p>
+                            </div>
+
+                            <div class="candidate-profile-card" aria-labelledby="dashboardProfileTitle">
+                                <h3 id="dashboardProfileTitle" class="candidate-profile-title">Your details</h3>
+                                <dl class="candidate-profile-details">
+                                    <div class="candidate-profile-row">
+                                        <dt>Name</dt>
+                                        <dd id="dashboardFullName">—</dd>
+                                    </div>
+                                    <div class="candidate-profile-row">
+                                        <dt>Registered email</dt>
+                                        <dd id="dashboardEmail">—</dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <div class="login-alert login-alert--info" role="status">
+                                <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+                                <span>Track modules, milestones, and batch updates here as your program content is published.</span>
+                            </div>
+
+                            <div class="candidate-dashboard-actions">
+                                <a href="../courses.html" class="btn-tbf btn-primary btn-glow">Browse courses</a>
+                                <button type="button" class="btn-tbf btn-ghost" id="candidateSignOutBtn">Sign out</button>
+                            </div>
+                        </section>
+
                         <!-- Success state (forgot password) -->
                         <section class="login-panel login-panel--success" id="forgotSuccessPanel" aria-live="polite" hidden>
                             <div class="login-success-icon" aria-hidden="true">
@@ -255,6 +292,6 @@
     <script src="../js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/lucide@0.469.0"></script>
     <script src="../js/ui.js?v=20260809a"></script>
-    <script src="../js/login-portal.js?v=20261015a"></script>
+    <script src="../js/login-portal.js?v=20261228b"></script>
 </body>
 </html>
