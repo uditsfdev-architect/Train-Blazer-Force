@@ -1,0 +1,15 @@
+{
+  "name": "tbf-portal-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Train Blazer Force candidate portal — Salesforce proxy API",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

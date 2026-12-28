@@ -20,7 +20,7 @@
     <link href="../css/bootstrap.min.css" rel="stylesheet">
     <link href="../css/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/templatemo-topic-listing.css?v=20260915a" rel="stylesheet">
-    <link href="../css/design-system.css?v=20261228d" rel="stylesheet">
+    <link href="../css/design-system.css?v=20261228e" rel="stylesheet">
 </head>
 <body class="login-portal-page" id="top">
     <a class="visually-hidden-focusable" href="#main">Skip to content</a>
@@ -81,6 +81,7 @@
     <main id="main" class="login-portal-main">
         <!-- Signed-in experience -->
         <div id="candidatePortalRoot" class="candidate-portal" hidden>
+            <div class="container-tbf candidate-portal-batch-gate" id="portalBatchGate" hidden aria-live="polite"></div>
             <div class="container-tbf candidate-portal-container">
                 <header class="candidate-portal-top reveal is-visible">
                     <div>
@@ -325,8 +326,9 @@
     <script src="../js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/lucide@0.469.0"></script>
     <script src="../js/ui.js?v=20260809a"></script>
-    <script src="../js/candidate-portal-data.js?v=20261228d"></script>
-    <script src="../js/candidate-portal-ui.js?v=20261228d"></script>
-    <script src="../js/login-portal.js?v=20261228d"></script>
+    <script src="../js/portal-api-client.js?v=20261228e"></script>
+    <script src="../js/candidate-portal-data.js?v=20261228e"></script>
+    <script src="../js/candidate-portal-ui.js?v=20261228e"></script>
+    <script src="../js/login-portal.js?v=20261228e"></script>
 </body>
 </html>
