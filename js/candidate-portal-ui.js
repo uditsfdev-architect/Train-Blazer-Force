@@ -44,6 +44,115 @@
       .replace(/<motion_strip class="ignore"\/>/g, "");
   }
 
+  function announcementTypeClass(type) {
+    const t = String(type || "info").toLowerCase();
+    if (t === "alert" || t === "warning") return "alert";
+    if (t === "success") return "success";
+    return "info";
+  }
+
+  function assignmentStatusLabel(status) {
+    const s = String(status || "pending").toLowerCase();
+    if (s === "submitted" || s === "done" || s === "completed") return "Submitted";
+    if (s === "overdue") return "Overdue";
+    if (s === "in_progress") return "In progress";
+    return "Pending";
+  }
+
+  function renderAnnouncements(announcements) {
+    if (!announcements.length) return "";
+    const cards = announcements
+      .map(
+        (a) => `
+        <article class="candidate-announcement candidate-announcement--${announcementTypeClass(a.type)}">
+          <div class="candidate-announcement-icon" aria-hidden="true"><i data-lucide="megaphone"></i></div>
+          <div>
+            <h3>${escapeHtml(a.title)}</h3>
+            <p>${escapeHtml(a.body)}</p>
+            ${a.publishedAt ? `<time class="candidate-announcement-time" datetime="${escapeHtml(a.publishedAt)}">${escapeHtml(Data.formatPortalDate(a.publishedAt))}</time>` : ""}
+          </div>
+        </article>`
+      )
+      .join("");
+    return `<h2 class="candidate-section-title">Announcements</h2><div class="candidate-announcement-list">${cards}</div>`;
+  }
+
+  function renderBatchCalendar(cal) {
+    const sessions =
+      cal.upcomingSessions.length > 0
+        ? `<ul class="candidate-session-list">
+            ${cal.upcomingSessions
+              .map(
+                (s) => `
+              <li>
+                <span class="candidate-session-time">${escapeHtml(Data.formatPortalDate(s.startsAt))}</span>
+                <span class="candidate-session-label">${escapeHtml(s.label)}</span>
+                ${s.mode ? `<span class="candidate-session-mode">${escapeHtml(s.mode)}</span>` : ""}
+              </li>`
+              )
+              .join("")}
+          </ul>`
+        : `<p class="candidate-empty-note">Upcoming sessions will be listed when your mentor publishes the batch calendar in Salesforce.</p>`;
+
+    return `
+      <motion/>
+      <div class="candidate-batch-hero">
+        <div>
+          <span class="candidate-batch-code">${escapeHtml(cal.batchCode)}</span>
+          <p class="candidate-batch-mentor"><i data-lucide="user" aria-hidden="true"></i> ${escapeHtml(cal.mentorName)}</p>
+        </div>
+        <div class="candidate-next-session">
+          <span class="candidate-next-session-label">Next session</span>
+          <strong>${escapeHtml(Data.formatPortalDate(cal.nextSessionAt))}</strong>
+          <span class="candidate-next-session-tz">${escapeHtml(cal.timezone)}</span>
+        </div>
+      </div>
+      ${sessions}`.replace("<motion/>", "");
+  }
+
+  function renderAssignments(assignments) {
+    if (!assignments.length) {
+      return `<p class="candidate-empty-note">No assignments yet. New tasks will appear when mentors assign them.</p>`;
+    }
+    return `<ul class="candidate-assignment-list">
+      ${assignments
+        .map((a) => {
+          const status = String(a.status || "pending").toLowerCase();
+          return `
+        <li class="candidate-assignment candidate-assignment--${escapeHtml(status)}">
+          <div class="candidate-assignment-main">
+            <h3>${escapeHtml(a.title)}</h3>
+            <p>Due: ${a.dueDate ? escapeHtml(a.dueDate) : "Not set"}${a.topicId ? ` · Topic: ${escapeHtml(a.topicId)}` : ""}</p>
+          </div>
+          <span class="candidate-assignment-status">${escapeHtml(assignmentStatusLabel(a.status))}</span>
+        </li>`;
+        })
+        .join("")}
+    </ul>`;
+  }
+
+  function renderAttendanceCard(att) {
+    return `
+      <h2 class="candidate-section-title">Attendance</h2>
+      <div class="candidate-attendance-ring-wrap">
+        <span class="candidate-attendance-percent">${att.percent}%</span>
+        <span class="candidate-attendance-label">present</span>
+      </div>
+      <p class="candidate-attendance-meta">${att.sessionsAttended} of ${att.sessionsHeld} sessions attended</p>
+      ${att.lastMarkedAt ? `<p class="candidate-attendance-updated">Updated ${escapeHtml(Data.formatPortalDate(att.lastMarkedAt))}</p>` : ""}`;
+  }
+
+  function renderCertificateCard(cert) {
+    const action = cert.eligible && cert.downloadUrl
+      ? `<a class="btn-tbf btn-primary btn-glow candidate-cert-btn" href="${escapeHtml(cert.downloadUrl)}" target="_blank" rel="noopener noreferrer">Download certificate</a>`
+      : `<p class="candidate-cert-locked"><i data-lucide="lock" aria-hidden="true"></i> Complete your journey to unlock</p>`;
+    return `
+      <h2 class="candidate-section-title">Certificate</h2>
+      <p class="candidate-cert-label">${escapeHtml(cert.label)}</p>
+      ${cert.issuedAt ? `<p class="candidate-cert-issued">Issued ${escapeHtml(Data.formatPortalDate(cert.issuedAt))}</p>` : ""}
+      ${action}`;
+  }
+
   function renderScheduleCards(schedule, program) {
     const slotsHtml =
       schedule.slots.length > 0
@@ -139,6 +248,11 @@
     const program = Data.programMeta(candidate);
     const progress = Data.readJourneyProgress(candidate);
     const schedule = Data.scheduleSummary(candidate);
+    const announcements = Data.announcementsList(candidate);
+    const batchCal = Data.batchCalendar(candidate);
+    const assignments = Data.assignmentsList(candidate);
+    const attendance = Data.attendanceSummary(candidate);
+    const certificate = Data.certificateInfo(candidate, progress);
     const greet = session.firstName || session.fullName || "Candidate";
 
     const activePhaseId =
@@ -181,6 +295,26 @@
             "Program completion"
         )}</p>
       </div>`;
+
+    const announcementsEl = $("#portalAnnouncements");
+    if (announcementsEl) {
+      if (announcements.length) {
+        announcementsEl.innerHTML = renderAnnouncements(announcements);
+        announcementsEl.hidden = false;
+      } else {
+        announcementsEl.innerHTML = "";
+        announcementsEl.hidden = true;
+      }
+    }
+
+    $("#portalBatchCalendar").innerHTML = renderBatchCalendar(batchCal);
+    $("#portalAssignments").innerHTML = renderAssignments(assignments);
+    $("#portalAttendanceCard").innerHTML = renderAttendanceCard(attendance);
+    $("#portalCertificateCard").innerHTML = renderCertificateCard(certificate);
+    $("#portalCertificateCard")?.classList.toggle(
+      "candidate-sidebar-card--unlocked",
+      Boolean(certificate.eligible)
+    );
 
     $("#portalJourneyTrack").innerHTML = `
       <div class="candidate-journey-head">

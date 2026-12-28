@@ -20,7 +20,7 @@
     <link href="../css/bootstrap.min.css" rel="stylesheet">
     <link href="../css/bootstrap-icons.css" rel="stylesheet">
     <link href="../css/templatemo-topic-listing.css?v=20260915a" rel="stylesheet">
-    <link href="../css/design-system.css?v=20261228c" rel="stylesheet">
+    <link href="../css/design-system.css?v=20261228d" rel="stylesheet">
 </head>
 <body class="login-portal-page" id="top">
     <a class="visually-hidden-focusable" href="#main">Skip to content</a>
@@ -98,6 +98,8 @@
 
                 <section class="candidate-portal-stats reveal is-visible" id="portalProgressStats" aria-label="Progress overview"></section>
 
+                <section class="candidate-portal-section reveal is-visible" id="portalAnnouncements" aria-label="Announcements" hidden></section>
+
                 <section class="candidate-portal-section reveal is-visible" aria-labelledby="portalJourneyHeading">
                     <div id="portalJourneyTrack"></div>
                 </section>
@@ -117,13 +119,21 @@
                                 </div>
                             </dl>
                         </div>
-                        <div class="candidate-portal-tip">
-                            <i data-lucide="bell-ring" aria-hidden="true"></i>
-                            <p>Mentor announcements and batch changes will appear here when your center enables live updates from Salesforce.</p>
-                        </div>
+                        <div class="candidate-sidebar-card" id="portalAttendanceCard" aria-label="Attendance summary"></div>
+                        <div class="candidate-sidebar-card" id="portalCertificateCard" aria-label="Certificate status"></div>
                     </aside>
 
                     <div class="candidate-portal-main-col">
+                        <section class="candidate-portal-section" aria-labelledby="portalBatchHeading">
+                            <h2 id="portalBatchHeading" class="candidate-section-title">Batch calendar</h2>
+                            <div id="portalBatchCalendar"></div>
+                        </section>
+
+                        <section class="candidate-portal-section" aria-labelledby="portalAssignmentsHeading">
+                            <h2 id="portalAssignmentsHeading" class="candidate-section-title">Assignments</h2>
+                            <div id="portalAssignments"></div>
+                        </section>
+
                         <section class="candidate-portal-section" aria-labelledby="portalScheduleHeading">
                             <h2 id="portalScheduleHeading" class="candidate-section-title">Schedule &amp; timings</h2>
                             <div class="candidate-schedule-grid" id="portalScheduleGrid"></div>
@@ -315,8 +325,8 @@
     <script src="../js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/lucide@0.469.0"></script>
     <script src="../js/ui.js?v=20260809a"></script>
-    <script src="../js/candidate-portal-data.js?v=20261228c"></script>
-    <script src="../js/candidate-portal-ui.js?v=20261228c"></script>
-    <script src="../js/login-portal.js?v=20261228c"></script>
+    <script src="../js/candidate-portal-data.js?v=20261228d"></script>
+    <script src="../js/candidate-portal-ui.js?v=20261228d"></script>
+    <script src="../js/login-portal.js?v=20261228d"></script>
 </body>
 </html>

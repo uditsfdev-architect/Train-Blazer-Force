@@ -192,6 +192,104 @@
     return "upcoming";
   }
 
+  function asArray(value) {
+    return Array.isArray(value) ? value : [];
+  }
+
+  function asObject(value) {
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  }
+
+  function announcementsList(candidate) {
+    return asArray(candidate?.announcements).map((item, index) => {
+      const row = asObject(item);
+      return {
+        id: String(row.id || `announcement-${index}`),
+        title: String(row.title || "Update"),
+        body: String(row.body || ""),
+        publishedAt: row.publishedAt ? String(row.publishedAt) : "",
+        type: String(row.type || "info"),
+      };
+    });
+  }
+
+  function batchCalendar(candidate) {
+    const cal = asObject(candidate?.batchCalendar);
+    return {
+      batchCode: String(cal.batchCode || "—"),
+      mentorName: String(cal.mentorName || "—"),
+      nextSessionAt: cal.nextSessionAt ? String(cal.nextSessionAt) : "",
+      timezone: String(cal.timezone || "Asia/Kolkata"),
+      upcomingSessions: asArray(cal.upcomingSessions).map((s, i) => {
+        const row = asObject(s);
+        return {
+          id: String(row.id || `session-${i}`),
+          label: String(row.label || "Session"),
+          startsAt: row.startsAt ? String(row.startsAt) : "",
+          mode: String(row.mode || ""),
+        };
+      }),
+    };
+  }
+
+  function assignmentsList(candidate) {
+    return asArray(candidate?.assignments).map((item, index) => {
+      const row = asObject(item);
+      const status = String(row.status || "pending").toLowerCase();
+      return {
+        id: String(row.id || `assignment-${index}`),
+        title: String(row.title || "Assignment"),
+        dueDate: row.dueDate ? String(row.dueDate) : "",
+        status,
+        topicId: String(row.topicId || ""),
+      };
+    });
+  }
+
+  function attendanceSummary(candidate) {
+    const att = asObject(candidate?.attendance);
+    const held = Number(att.sessionsHeld) || 0;
+    const attended = Number(att.sessionsAttended) || 0;
+    let percent = Number(att.percent);
+    if (!Number.isFinite(percent)) {
+      percent = held > 0 ? Math.round((attended / held) * 100) : 0;
+    }
+    return {
+      sessionsHeld: held,
+      sessionsAttended: attended,
+      percent: Math.max(0, Math.min(100, Math.round(percent))),
+      lastMarkedAt: att.lastMarkedAt ? String(att.lastMarkedAt) : "",
+    };
+  }
+
+  function certificateInfo(candidate, progress) {
+    const cert = asObject(candidate?.certificate);
+    const eligible =
+      cert.eligible === true ||
+      Boolean(cert.downloadUrl) ||
+      progress.percent >= 100;
+    return {
+      eligible,
+      downloadUrl: cert.downloadUrl ? String(cert.downloadUrl) : "",
+      label: String(
+        cert.label ||
+          (eligible ? "Certificate of completion" : "Certificate unlocks at 100%")
+      ),
+      issuedAt: cert.issuedAt ? String(cert.issuedAt) : "",
+    };
+  }
+
+  function formatPortalDate(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleString("en-IN", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Asia/Kolkata",
+    });
+  }
+
   function scheduleSummary(candidate) {
     const batchType = String(candidate?.batchType || "—").trim() || "—";
     const trainingMode = String(candidate?.trainingMode || "—").trim() || "—";
@@ -224,5 +322,13 @@
     topicStatus,
     milestoneState,
     scheduleSummary,
+    announcementsList,
+    batchCalendar,
+    assignmentsList,
+    attendanceSummary,
+    certificateInfo,
+    formatPortalDate,
+    asArray,
+    asObject,
   };
 })(typeof window !== "undefined" ? window : globalThis);
