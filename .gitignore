@@ -1,0 +1,5 @@
+# Local secrets — copy from portal-api/.env.example
+portal-api/.env
+
+# Dependencies
+node_modules/
