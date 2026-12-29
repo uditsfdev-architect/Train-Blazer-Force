@@ -29,13 +29,14 @@ sf project retrieve start --target-org uddeveloper \
 
 ## How this connects to the website
 
-| Layer | Repo path | Host |
-|-------|-----------|------|
-| Marketing / login UI | `/`, `/loginportal/` | GitHub Pages (`trainblazerforce.com`) |
-| Browser → API | `js/portal-api-client.js` | `/api/portal/*` on **same origin** |
-| Node proxy | `portal-api/` | Render (prod) or `localhost:8787` (dev) |
-| Salesforce REST | `salesforce/force-app/.../PortalRestResource.cls` | `{my-domain}.my.salesforce.com/services/apexrest/portal/v1` |
+| Layer | URL |
+|-------|-----|
+| Public site | `https://trainblazerforce.com/` |
+| Candidate login UI | `https://trainblazerforce.com/loginportal/` |
+| Browser portal API | `https://trainblazerforce.com/api/portal/*` (must proxy to Node — see `deploy/README.md`) |
+| Portal Apex REST (v1) | `https://d2v000001uzk4eao-dev-ed.my.salesforce.com/services/apexrest/portal/v1/*` |
+| Homepage guest REST | `https://d2v000001uzk4eao-dev-ed.my.salesforce-sites.com/services/apexrest/*` |
 
-`portal-api` uses **My Domain** (`…my.salesforce.com`), not the Experience Cloud `…salesforce-sites.com` URL.
+**Why not call My Domain REST directly from the browser?** Every v1 call requires a **Connected App OAuth** access token on the server (`portal-api` + `SF_CLIENT_SECRET` in `.env`). The browser on GitHub Pages cannot hold that secret. `js/tbf-config.js` documents both domains; `portal-api/.env` already points `SF_INSTANCE_URL` at your My Domain.
 
-Public registration on the homepage still calls legacy guest REST on the site URL (`js/custom.js`); the **signed-in portal** goes through `portal-api` → v1 Apex.
+Public registration uses **guest REST** on the Experience Cloud site (`js/custom.js`). The **signed-in portal** uses `portal-api` → OAuth → v1 Apex on My Domain.

@@ -754,14 +754,20 @@
   }
 
   // =====================================================
-  // SEND TO SALESFORCE
+  // SEND TO SALESFORCE (guest REST on Experience Cloud site)
   // =====================================================
+
+  function guestRestUrl(path) {
+    const base =
+      (typeof window !== "undefined" && window.TBF_CONFIG?.salesforceGuestRestBase) ||
+      "https://d2v000001uzk4eao-dev-ed.my.salesforce-sites.com/services/apexrest";
+    const p = path.startsWith("/") ? path : "/" + path;
+    return base.replace(/\/$/, "") + p;
+  }
 
   async function saveToSalesforce(data) {
 
-    // Replace this with your Salesforce Site URL
-    const SALESFORCE_ENDPOINT =
-      "https://d2v000001uzk4eao-dev-ed.my.salesforce-sites.com/services/apexrest/register";
+    const SALESFORCE_ENDPOINT = guestRestUrl("/register");
 
     const response = await fetch(SALESFORCE_ENDPOINT, {
 
@@ -828,7 +834,9 @@
    * }
    */
   async function checkEmailInSalesforce(email) {
-    const response = await fetch(`https://d2v000001uzk4eao-dev-ed.my.salesforce-sites.com/services/apexrest/checkEmail?email=${encodeURIComponent(email)}`);
+    const response = await fetch(
+      `${guestRestUrl("/checkEmail")}?email=${encodeURIComponent(email)}`
+    );
     const result = await response.json();
     return result.isRegistered === true;
   }
@@ -845,9 +853,7 @@
 
     try {
 
-      const response = await fetch(
-        "https://d2v000001uzk4eao-dev-ed.my.salesforce-sites.com/services/apexrest/websiteData"
-      );
+      const response = await fetch(guestRestUrl("/websiteData"));
 
       let data = await response.json();
 

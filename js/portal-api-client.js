@@ -6,7 +6,14 @@
     const meta = document.querySelector('meta[name="tbf-portal-api-base"]');
     const fromMeta = meta?.getAttribute("content")?.trim();
     if (fromMeta) return fromMeta.replace(/\/$/, "");
+    const fromConfig = global.TBF_CONFIG?.portalApiBase;
+    if (fromConfig) return String(fromConfig).replace(/\/$/, "");
     return "/api/portal";
+  }
+
+  function salesforcePortalHint() {
+    const my = global.TBF_CONFIG?.salesforceMyDomain || "your-org.my.salesforce.com";
+    return `${my}/services/apexrest/portal/v1`;
   }
 
   function isHtmlPortal404(response, json) {
@@ -58,7 +65,9 @@
       let message = json.message || "Request failed.";
       if (isHtmlPortal404(response, json)) {
         message =
-          "Portal API is not reachable on this site. Deploy portal-api and proxy /api/portal (see deploy/README.md), or use http://localhost:8787/loginportal/ for local testing.";
+          "Portal API is not reachable on trainblazerforce.com. GitHub Pages cannot run Node — proxy /api/portal to portal-api (deploy/README.md). Salesforce REST lives at " +
+          salesforcePortalHint() +
+          " and is reached via that proxy, not directly from the browser.";
       }
       throw new PortalApiError(message, response.status, json);
     }
