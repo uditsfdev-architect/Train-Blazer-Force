@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { loadEnvFile } from "./loadEnv.js";
 import { loadConfig } from "./config.js";
-import { createSalesforceClient } from "./salesforceClient.js";
+import { createSalesforceClientForConfig } from "./createSalesforceClientForConfig.js";
 import { createPortalRouter } from "./routes/portal.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -46,7 +46,10 @@ async function main() {
 
   const config = loadConfig();
   warnIfSalesforceNotConfigured(config);
-  const sf = createSalesforceClient(config);
+  console.log(
+    `[portal-api] Salesforce portal style: ${config.portalApiStyle} (${config.portalApiStyle === "v1" ? config.sf.portalBaseUrl : config.sf.legacyPortalBaseUrl})`
+  );
+  const sf = createSalesforceClientForConfig(config);
   const portalRouter = createPortalRouter(sf);
   const staticRoot = path.resolve(__dirname, "..", config.staticRoot);
 

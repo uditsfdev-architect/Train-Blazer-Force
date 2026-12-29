@@ -7,14 +7,21 @@ function required(name, value) {
 
 export function loadConfig() {
   const sfInstance = process.env.SF_INSTANCE_URL?.replace(/\/$/, "") || "";
+  const portalApiStyle = (
+    process.env.SF_PORTAL_API_STYLE || "v1"
+  ).toLowerCase();
   return {
     port: Number(process.env.PORT || 8787),
     nodeEnv: process.env.NODE_ENV || "development",
     staticRoot: process.env.STATIC_ROOT || "..",
     cookieName: process.env.PORTAL_SESSION_COOKIE_NAME || "tbf_portal_session",
     cookieSecure: process.env.NODE_ENV === "production",
+    portalApiStyle,
     sf: {
       instanceUrl: sfInstance,
+      legacyPortalBaseUrl: sfInstance
+        ? `${sfInstance}/services/apexrest/portal`
+        : "",
       portalBaseUrl: sfInstance
         ? `${sfInstance}/services/apexrest/portal/v1`
         : "",
