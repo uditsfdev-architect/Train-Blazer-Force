@@ -1,0 +1,1 @@
+Salesforce source moved to ../salesforce/ (SFDX project). Use that folder for retrieve/deploy.

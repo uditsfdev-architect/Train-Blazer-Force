@@ -3,3 +3,11 @@ portal-api/.env
 
 # Dependencies
 node_modules/
+deploy/node_modules/
+
+# Salesforce CLI local state
+.sf/
+.sfdx/
+**/.localdevserver/
+local/
+salesforce/.cache/

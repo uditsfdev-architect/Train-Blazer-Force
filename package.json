@@ -1,0 +1,12 @@
+{
+  "name": "train-blazer-force",
+  "private": true,
+  "description": "Train Blazer Force — static site, portal-api proxy, and Salesforce portal Apex",
+  "scripts": {
+    "dev": "npm --prefix portal-api start",
+    "test": "npm --prefix portal-api test",
+    "verify:local": "node scripts/verify-local-stack.mjs",
+    "sf:deploy": "cd salesforce && sf project deploy start --target-org uddeveloper",
+    "sf:test": "cd salesforce && sf apex run test --target-org uddeveloper --tests PortalApiTest --result-format human --synchronous"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "tbf-portal-api-proxy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "secret:origin": "wrangler secret put PORTAL_API_ORIGIN"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

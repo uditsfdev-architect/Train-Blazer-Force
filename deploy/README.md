@@ -1,5 +1,13 @@
 # Deploying the candidate portal API (fix `/api/portal` 404 on GitHub Pages)
 
+This repo holds **three** pieces in one git project:
+
+| Path | Role |
+|------|------|
+| Repo root (`*.html`, `js/`, `loginportal/`) | Public site (GitHub Pages) |
+| `portal-api/` | Node proxy: browser → Salesforce OAuth + `/portal/v1` |
+| `salesforce/` | Apex source deployed to your org (`npm run sf:deploy`) |
+
 The static site on **GitHub Pages** (`trainblazerforce.com`) cannot run `portal-api`. Browser calls to `/api/portal/*` hit GitHub’s 404 page unless you proxy them to a Node host.
 
 ## Recommended: GitHub Pages + Cloudflare Worker
@@ -28,4 +36,39 @@ Open **http://localhost:8787/loginportal/** (not the GitHub Pages URL).
 
 ## Render (one-click)
 
-Use [`render.yaml`](../render.yaml) in the repo root: connect the repo in Render, add env vars from `portal-api/.env.example`, deploy.
+1. Open [Render Dashboard](https://dashboard.render.com/) → **New** → **Blueprint** (or Web Service from Git).
+2. Connect repo `uditsfdev-architect/Train-Blazer-Force` and use [`render.yaml`](../render.yaml).
+3. In the service **Environment**, add (copy values from your local `portal-api/.env`, never commit them):
+
+   | Key | Notes |
+   |-----|--------|
+   | `SF_INSTANCE_URL` | `…my.salesforce.com` |
+   | `SF_TOKEN_URL` | `…/services/oauth2/token` |
+   | `SF_CLIENT_ID` / `SF_CLIENT_SECRET` | Connected App |
+   | `SF_OAUTH_GRANT_TYPE` | `client_credentials` |
+   | `SF_PORTAL_API_STYLE` | `v1` |
+   | `PORTAL_SESSION_COOKIE_NAME` | `tbf_portal_session` |
+
+4. Deploy; note the public URL (e.g. `https://tbf-portal-api.onrender.com`).
+
+## Cloudflare Worker (same-origin `/api/portal`)
+
+Requires `trainblazerforce.com` DNS on Cloudflare (orange cloud OK with GitHub Pages as origin for non-API paths, or use Worker route only).
+
+```bash
+cd deploy
+npm install
+npx wrangler login
+npx wrangler secret put PORTAL_API_ORIGIN   # paste Render URL, no trailing slash
+npm run deploy
+```
+
+In Cloudflare → **Workers** → your worker → **Triggers** → add route:  
+`trainblazerforce.com/api/portal/*`
+
+Verify:
+
+```bash
+curl -sI https://trainblazerforce.com/api/portal/dashboard | head -5
+# Expect 401 JSON from portal-api, not GitHub 404 HTML
+```
