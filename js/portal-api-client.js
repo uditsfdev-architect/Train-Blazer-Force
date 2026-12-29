@@ -2,7 +2,20 @@
 (function (global) {
   "use strict";
 
-  const API_PREFIX = "/api/portal";
+  function apiPrefix() {
+    const meta = document.querySelector('meta[name="tbf-portal-api-base"]');
+    const fromMeta = meta?.getAttribute("content")?.trim();
+    if (fromMeta) return fromMeta.replace(/\/$/, "");
+    return "/api/portal";
+  }
+
+  function isHtmlPortal404(response, json) {
+    return (
+      response.status === 404 &&
+      (!json || json.success === undefined) &&
+      (response.headers.get("server") || "").toLowerCase().includes("github")
+    );
+  }
 
   class PortalApiError extends Error {
     constructor(message, status, body) {
@@ -26,7 +39,7 @@
 
     let response;
     try {
-      response = await fetch(`${API_PREFIX}${path}`, init);
+      response = await fetch(`${apiPrefix()}${path}`, init);
     } catch {
       throw new PortalApiError(
         "Unable to reach the portal server. Start portal-api or check your connection.",
@@ -42,11 +55,12 @@
     }
 
     if (!response.ok || json.success === false) {
-      throw new PortalApiError(
-        json.message || "Request failed.",
-        response.status,
-        json
-      );
+      let message = json.message || "Request failed.";
+      if (isHtmlPortal404(response, json)) {
+        message =
+          "Portal API is not reachable on this site. Deploy portal-api and proxy /api/portal (see deploy/README.md), or use http://localhost:8787/loginportal/ for local testing.";
+      }
+      throw new PortalApiError(message, response.status, json);
     }
 
     return json.data;

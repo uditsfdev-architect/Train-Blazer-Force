@@ -160,6 +160,10 @@
       if (err?.status === 401) return;
       if (err?.status === 403) {
         showBatchGate(err.message);
+        return;
+      }
+      if (err?.status === 404 || err?.status === 503) {
+        showToast(err.message || "Portal API is unavailable.", "warning");
       }
     }
   }

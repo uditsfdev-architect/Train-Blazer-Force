@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: tbf-portal-api
+    runtime: node
+    rootDir: portal-api
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /loginportal/
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STATIC_ROOT
+        value: ..
+      - key: PORT
+        value: "8787"
