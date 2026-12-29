@@ -5,6 +5,8 @@ If the browser console shows **CORS blocked** or **Failed to fetch** when callin
 
 Render’s placeholder response has **no `Access-Control-Allow-Origin` header**, so Chrome reports a CORS error even though the real fix is **deploy the service**.
 
+**Fastest path:** [Deploy Blueprint on Render](https://dashboard.render.com/blueprint/new?repo=https://github.com/uditsfdev-architect/Train-Blazer-Force) → when prompted, add the `SF_*` environment variables from your `portal-api/.env` → wait for **Live**.
+
 ## Quick check
 
 Open in a new tab:
@@ -44,6 +46,20 @@ Open in a new tab:
 8. Test login: https://trainblazerforce.com/loginportal/ (hard refresh).
 
 If Render gives a **different hostname** (e.g. `https://tbf-portal-api-xxxx.onrender.com`), update `LIVE_PORTAL_API_BASE` in `js/tbf-config.js`, commit, and push so GitHub Pages picks up the new URL.
+
+## Temporary test without Render (ngrok)
+
+If `portal-api` is already running locally (`npm run dev` on port 8787):
+
+```bash
+npx ngrok http 8787
+```
+
+1. Copy the `https://….ngrok-free.app` URL.
+2. Set `LIVE_PORTAL_API_BASE` in `js/tbf-config.js` to `https://YOUR-SUBDOMAIN.ngrok-free.app/api/portal`, commit, push.
+3. Add the ngrok origin to `PORTAL_CORS_ORIGINS` in `portal-api/.env` and restart (or add to Render later).
+
+This is for **testing only** — use Render for production.
 
 ## After deploy — expected console
 

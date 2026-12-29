@@ -327,6 +327,35 @@
     });
   }
 
+  function setLiveApiBanner(visible, detail) {
+    const el = $("#livePortalApiBanner");
+    if (!el) return;
+    el.hidden = !visible;
+    if (visible && detail) portalLog("Live API unavailable", detail);
+  }
+
+  async function checkLiveApiHealth() {
+    if (window.TBF_CONFIG?.environment !== "live") return;
+    const api = window.TBFPortalApi;
+    if (!api?._isCrossOriginApi?.()) return;
+    const healthUrl = `${api._apiPrefix().replace(/\/$/, "")}/health`;
+    portalLog("Health check", { healthUrl });
+    try {
+      const response = await fetch(healthUrl, { method: "GET", mode: "cors" });
+      let json = {};
+      try {
+        json = await response.json();
+      } catch (_) {}
+      if (response.ok && json.success === true) {
+        setLiveApiBanner(false);
+        return;
+      }
+      setLiveApiBanner(true, { status: response.status, body: json });
+    } catch (err) {
+      setLiveApiBanner(true, { error: String(err) });
+    }
+  }
+
   function initInputFocusEffects() {
     document.querySelectorAll(".login-input-wrap input").forEach((input) => {
       input.addEventListener("focus", () => {
@@ -351,7 +380,7 @@
     initLoginForm();
     initForgotForm();
     initInputFocusEffects();
-    initSessionGate();
+    checkLiveApiHealth().finally(() => initSessionGate());
     initSignOut();
   });
 })();

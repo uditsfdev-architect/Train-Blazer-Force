@@ -4950,6 +4950,47 @@ body.login-portal-page {
   50% { transform: translateY(-6px); }
 }
 
+.login-live-api-banner {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #fecaca;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.login-live-api-banner__title {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.login-live-api-banner__text {
+  margin: 0 0 0.75rem;
+}
+
+.login-live-api-banner__actions {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.login-live-api-banner code {
+  font-size: 0.85em;
+}
+
+@media (min-width: 960px) {
+  .login-live-api-banner {
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+
 .login-portal-card-wrap {
   width: 100%;
   max-width: 440px;
