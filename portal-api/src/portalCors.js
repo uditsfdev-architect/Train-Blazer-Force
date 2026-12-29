@@ -1,4 +1,4 @@
-import { loadConfig } from "./config.js";
+import { portalLogWarn } from "./portalLog.js";
 
 const DEFAULT_ORIGINS = [
   "https://trainblazerforce.com",
@@ -24,6 +24,7 @@ export function resolveCorsOrigin(req) {
 
 export function applyPortalCors(req, res) {
   const origin = resolveCorsOrigin(req);
+  const requested = req.headers.origin;
   if (origin) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Credentials", "true");
@@ -32,7 +33,15 @@ export function applyPortalCors(req, res) {
       "Content-Type, Accept, X-Portal-Token"
     );
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Max-Age", "86400");
     res.setHeader("Vary", "Origin");
+  } else if (requested) {
+    portalLogWarn(
+      "CORS rejected origin",
+      requested,
+      "allowed:",
+      getAllowedCorsOrigins().join(", ")
+    );
   }
 }
 

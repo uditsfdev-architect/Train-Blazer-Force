@@ -18,6 +18,13 @@ export function createPortalRouter(sf) {
     };
     portalLog("incoming", req.method, pathname);
     try {
+      if (pathname === "/api/portal/health" && req.method === "GET") {
+        logResult(200, "ok");
+        return sendJson(res, 200, {
+          success: true,
+          data: { status: "ok", service: "tbf-portal-api" },
+        });
+      }
       if (pathname === "/api/portal/auth/login" && req.method === "POST") {
         return handleLogin(req, res, sf, logResult);
       }

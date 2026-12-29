@@ -121,9 +121,9 @@
       portalLog("error", "Network failure", { url, error: String(networkErr) });
       throw new PortalApiError(
         crossOrigin
-          ? "Unable to reach the live portal API at " +
+          ? "Cannot reach portal-api on Render (" +
               apiPrefix() +
-              ". Deploy portal-api on Render and set portalApiBase in js/tbf-config.js."
+              "). A CORS / Failed to fetch error usually means the Render service is not deployed yet — see deploy/RENDER_LIVE.md, then open …/api/portal/health in the browser."
           : "Unable to reach the live portal API. Proxy /api/portal to portal-api (deploy/README.md).",
         0
       );

@@ -5,7 +5,7 @@ services:
     rootDir: portal-api
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /loginportal/
+    healthCheckPath: /api/portal/health
     envVars:
       - key: NODE_ENV
         value: production
