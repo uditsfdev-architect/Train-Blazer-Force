@@ -29,10 +29,13 @@ function createMockSf(overrides = {}) {
   };
 }
 
-function mockReq({ method, body, cookie }) {
+function mockReq({ method, body, cookie, headers = {} }) {
   const req = new EventEmitter();
   req.method = method;
-  req.headers = cookie ? { cookie: `tbf_portal_session=${cookie}` } : {};
+  req.headers = { ...headers };
+  if (cookie) {
+    req.headers.cookie = `tbf_portal_session=${cookie}`;
+  }
   req.socket = { remoteAddress: "10.0.0.1" };
   queueMicrotask(() => {
     if (body !== undefined) {
@@ -72,6 +75,25 @@ beforeEach(() => {
   process.env.NODE_ENV = "test";
 });
 
+test("cross-origin login returns sessionToken in JSON", async () => {
+  process.env.PORTAL_CORS_ORIGINS = "https://trainblazerforce.com";
+  const router = createPortalRouter(createMockSf());
+  const result = await route(
+    router,
+    "/api/portal/auth/login",
+    mockReq({
+      method: "POST",
+      body: { username: "a@b.com", password: "secret" },
+      headers: {
+        origin: "https://trainblazerforce.com",
+        host: "tbf-portal-api.onrender.com",
+      },
+    })
+  );
+  assert.equal(result.status, 200);
+  assert.ok(result.json.data.sessionToken);
+});
+
 test("login success sets HttpOnly cookie and omits sessionToken from JSON", async () => {
   const router = createPortalRouter(createMockSf());
   const result = await route(
@@ -109,6 +131,19 @@ test("login wrong password returns 401", async () => {
   );
   assert.equal(result.status, 401);
   assert.match(result.json.message, /Invalid username or password/i);
+});
+
+test("dashboard accepts X-Portal-Token header", async () => {
+  const router = createPortalRouter(createMockSf());
+  const result = await route(
+    router,
+    "/api/portal/dashboard",
+    mockReq({
+      method: "GET",
+      headers: { "x-portal-token": "b".repeat(64) },
+    })
+  );
+  assert.equal(result.status, 200);
 });
 
 test("dashboard without cookie returns 401", async () => {

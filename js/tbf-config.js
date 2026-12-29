@@ -19,17 +19,26 @@
   var isLivePortal =
     host === "trainblazerforce.com" || host === "www.trainblazerforce.com";
 
+  /**
+   * GitHub Pages cannot proxy /api/portal. After deploying portal-api on Render,
+   * paste your service URL here (must include /api/portal).
+   * Example: https://tbf-portal-api.onrender.com/api/portal
+   */
+  var LIVE_PORTAL_API_BASE = "https://tbf-portal-api.onrender.com/api/portal";
+
+  var portalApiBase =
+    isLivePortal && LIVE_PORTAL_API_BASE ? LIVE_PORTAL_API_BASE : "/api/portal";
+
   global.TBF_CONFIG = {
     environment: isLivePortal ? "live" : "non-live",
-    /** Verbose browser console logs for live portal testing (DevTools → Console). */
     portalDebug: true,
     publicSiteOrigin: PUBLIC_SITE,
     salesforceMyDomain: SF_MY_DOMAIN,
     salesforceExperienceSite: SF_SITE,
     salesforcePortalRestV1: SF_MY_DOMAIN + "/services/apexrest/portal/v1",
     salesforceGuestRestBase: SF_SITE + "/services/apexrest",
-    /** Same-origin on trainblazerforce.com — requires /api/portal proxy to portal-api. */
-    portalApiBase: "/api/portal",
+    livePortalApiBase: LIVE_PORTAL_API_BASE,
+    portalApiBase: portalApiBase,
   };
 
   if (global.TBF_CONFIG.portalDebug && isLivePortal) {

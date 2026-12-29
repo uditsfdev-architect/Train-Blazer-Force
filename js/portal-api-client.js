@@ -2,6 +2,9 @@
 (function (global) {
   "use strict";
 
+  const SESSION_TOKEN_KEY = "tbf_portal_session_token";
+  const SESSION_EXPIRES_KEY = "tbf_portal_session_expires";
+
   function portalLog(level, message, detail) {
     if (global.TBF_CONFIG && global.TBF_CONFIG.portalDebug === false) return;
     const prefix = "[TBF Portal API]";
@@ -18,6 +21,45 @@
     const fromConfig = global.TBF_CONFIG?.portalApiBase;
     if (fromConfig) return String(fromConfig).replace(/\/$/, "");
     return "/api/portal";
+  }
+
+  function isCrossOriginApi() {
+    const base = apiPrefix();
+    if (!/^https?:\/\//i.test(base)) return false;
+    try {
+      const apiHost = new URL(base).hostname;
+      return apiHost !== global.location.hostname;
+    } catch {
+      return false;
+    }
+  }
+
+  function getStoredSessionToken() {
+    try {
+      const exp = sessionStorage.getItem(SESSION_EXPIRES_KEY);
+      if (exp && Date.now() > Date.parse(exp)) {
+        clearStoredSession();
+        return "";
+      }
+      return sessionStorage.getItem(SESSION_TOKEN_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function saveStoredSession(token, expiresAt) {
+    if (!token) return;
+    try {
+      sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+      if (expiresAt) sessionStorage.setItem(SESSION_EXPIRES_KEY, expiresAt);
+    } catch (_) {}
+  }
+
+  function clearStoredSession() {
+    try {
+      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      sessionStorage.removeItem(SESSION_EXPIRES_KEY);
+    } catch (_) {}
   }
 
   function salesforcePortalHint() {
@@ -44,11 +86,16 @@
 
   async function request(method, path, body) {
     const url = `${apiPrefix()}${path}`;
+    const crossOrigin = isCrossOriginApi();
     const init = {
       method,
-      credentials: "include",
+      credentials: crossOrigin ? "omit" : "include",
       headers: { Accept: "application/json" },
     };
+    const sessionToken = getStoredSessionToken();
+    if (sessionToken && path !== "/auth/login") {
+      init.headers["X-Portal-Token"] = sessionToken;
+    }
     if (body !== undefined) {
       init.headers["Content-Type"] = "application/json";
       init.body = JSON.stringify(body);
@@ -59,7 +106,13 @@
         ? { username: body.username, password: "[redacted]" }
         : body;
 
-    portalLog("info", "→ request", { method, url, body: logBody });
+    portalLog("info", "→ request", {
+      method,
+      url,
+      crossOrigin,
+      hasSessionHeader: Boolean(init.headers["X-Portal-Token"]),
+      body: logBody,
+    });
 
     let response;
     try {
@@ -67,7 +120,11 @@
     } catch (networkErr) {
       portalLog("error", "Network failure", { url, error: String(networkErr) });
       throw new PortalApiError(
-        "Unable to reach the live portal API. Check that /api/portal is proxied to portal-api (deploy/README.md).",
+        crossOrigin
+          ? "Unable to reach the live portal API at " +
+              apiPrefix() +
+              ". Deploy portal-api on Render and set portalApiBase in js/tbf-config.js."
+          : "Unable to reach the live portal API. Proxy /api/portal to portal-api (deploy/README.md).",
         0
       );
     }
@@ -95,17 +152,25 @@
     if (!response.ok || json.success === false) {
       let message = json.message || "Request failed.";
       if (isHtmlPortal404(response, json)) {
-        portalLog("error", "GitHub Pages 404 — portal API not proxied", {
-          hint: salesforcePortalHint(),
+        portalLog("error", "GitHub Pages 404 — use Render portal API URL", {
+          hint: global.TBF_CONFIG?.livePortalApiBase || "(set in tbf-config.js)",
         });
         message =
-          "Live portal API is not reachable. Proxy /api/portal on trainblazerforce.com to portal-api (see deploy/README.md). Salesforce REST: " +
-          salesforcePortalHint();
+          "GitHub Pages cannot serve /api/portal. Set livePortalApiBase in js/tbf-config.js to your Render portal-api URL (see deploy/README.md).";
       }
       throw new PortalApiError(message, response.status, json);
     }
 
-    return json.data;
+    const data = json.data;
+    if (path === "/auth/login" && data?.sessionToken) {
+      saveStoredSession(data.sessionToken, data.expiresAt);
+      portalLog("info", "Session stored for cross-origin API");
+    }
+    if (path === "/auth/logout") {
+      clearStoredSession();
+    }
+
+    return data;
   }
 
   function displayName(candidate) {
@@ -146,5 +211,7 @@
     displayName,
     sessionFromCandidate,
     _apiPrefix: apiPrefix,
+    _isCrossOriginApi: isCrossOriginApi,
+    clearStoredSession,
   };
 })(typeof window !== "undefined" ? window : globalThis);

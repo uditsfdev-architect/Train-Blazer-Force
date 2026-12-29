@@ -6,6 +6,7 @@ import { loadEnvFile } from "./loadEnv.js";
 import { loadConfig } from "./config.js";
 import { createSalesforceClientForConfig } from "./createSalesforceClientForConfig.js";
 import { createPortalRouter } from "./routes/portal.js";
+import { applyPortalCors } from "./portalCors.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -60,6 +61,7 @@ async function main() {
     res.setHeader("X-Content-Type-Options", "nosniff");
 
     if (pathname.startsWith("/api/portal")) {
+      applyPortalCors(req, res);
       if (req.method === "OPTIONS") {
         res.writeHead(204);
         res.end();

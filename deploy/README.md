@@ -10,7 +10,17 @@ This repo holds **three** pieces in one git project:
 
 The static site on **GitHub Pages** (`trainblazerforce.com`) cannot run `portal-api`. Browser calls to `/api/portal/*` hit GitHub’s 404 page unless you proxy them to a Node host.
 
-## Recommended: GitHub Pages + Cloudflare Worker
+## Recommended for live: GitHub Pages + Render (no Cloudflare required)
+
+GitHub Pages cannot serve `/api/portal`. The live login portal calls **portal-api on Render** directly (CORS + `X-Portal-Token` session).
+
+1. Deploy `portal-api` on [Render](https://dashboard.render.com/) from this repo (`render.yaml`).
+2. Add **all** `SF_*` env vars from `portal-api/.env.example` in the Render dashboard.
+3. Copy the service URL into `js/tbf-config.js` → `LIVE_PORTAL_API_BASE`  
+   (`https://YOUR-SERVICE.onrender.com/api/portal`), commit, push — GitHub Pages updates the login portal.
+4. Test: https://trainblazerforce.com/loginportal/ → Console should show requests to Render, not `/api/portal` on GitHub.
+
+## Optional: GitHub Pages + Cloudflare Worker (same-origin `/api/portal`)
 
 1. Deploy `portal-api` (see [Render](#render-one-click) below).
 2. In Cloudflare, add a Worker using [`cloudflare-portal-api-proxy.js`](./cloudflare-portal-api-proxy.js).

@@ -15,3 +15,5 @@ services:
         value: "8787"
       - key: PORTAL_DEBUG
         value: "1"
+      - key: PORTAL_CORS_ORIGINS
+        value: "https://trainblazerforce.com,https://www.trainblazerforce.com"

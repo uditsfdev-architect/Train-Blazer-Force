@@ -6,6 +6,7 @@ import {
 import { checkLoginRateLimit } from "../rateLimit.js";
 import { PortalProxyError } from "../salesforceClient.js";
 import { portalLog, portalLogWarn } from "../portalLog.js";
+import { isCrossOriginPortalRequest } from "../portalCors.js";
 
 const MAX_SUBMIT_BYTES = 3 * 1024 * 1024;
 
@@ -168,13 +169,19 @@ async function handleLogin(req, res, sf, logResult) {
 
   portalLog("auth/login ok", username);
   setPortalSessionCookie(res, data.sessionToken, data.expiresAt);
-  logResult?.(200, "cookie set");
+  const payload = {
+    candidate: data.candidate,
+    expiresAt: data.expiresAt,
+  };
+  if (isCrossOriginPortalRequest(req)) {
+    payload.sessionToken = data.sessionToken;
+    logResult?.(200, "cross-origin token in body");
+  } else {
+    logResult?.(200, "cookie set");
+  }
   return sendJson(res, 200, {
     success: true,
-    data: {
-      candidate: data.candidate,
-      expiresAt: data.expiresAt,
-    },
+    data: payload,
   });
 }
 

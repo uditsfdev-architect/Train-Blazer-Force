@@ -14,7 +14,14 @@ export function parseCookies(header) {
 export function getPortalTokenFromRequest(req) {
   const config = loadConfig();
   const cookies = parseCookies(req.headers.cookie);
-  return cookies[config.cookieName] || "";
+  if (cookies[config.cookieName]) return cookies[config.cookieName];
+
+  const headers = req.headers || {};
+  const token =
+    headers["x-portal-token"] ||
+    headers["X-Portal-Token"] ||
+    headers["X-PORTAL-TOKEN"];
+  return token ? String(token).trim() : "";
 }
 
 export function setPortalSessionCookie(res, sessionToken, expiresAt) {
