@@ -13,3 +13,5 @@ services:
         value: ..
       - key: PORT
         value: "8787"
+      - key: PORTAL_DEBUG
+        value: "1"

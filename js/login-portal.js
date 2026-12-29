@@ -5,6 +5,12 @@
   const SUPPORT_EMAIL = "support@trainblazerforce.com";
   const LEGACY_SESSION_KEY = "tbf_candidate_session";
 
+  function portalLog(msg, detail) {
+    if (window.TBF_CONFIG && window.TBF_CONFIG.portalDebug === false) return;
+    if (detail !== undefined) console.log("[TBF Portal UI]", msg, detail);
+    else console.log("[TBF Portal UI]", msg);
+  }
+
   const Api = () => window.TBFPortalApi;
   const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -153,10 +159,19 @@
   }
 
   async function initSessionGate() {
+    portalLog("Session gate: checking existing cookie session");
     try {
       const data = await Api().getDashboard();
+      portalLog("Session gate: restored dashboard", {
+        email: data?.email,
+        id: data?.id,
+      });
       showCandidatePortal(Api().sessionFromCandidate(data));
     } catch (err) {
+      portalLog("Session gate: no session", {
+        status: err?.status,
+        message: err?.message,
+      });
       if (err?.status === 401) return;
       if (err?.status === 403) {
         showBatchGate(err.message);
@@ -238,11 +253,17 @@
       }
 
       setLoading(submitBtn, true);
+      portalLog("Login submit", { username });
       try {
         const data = await Api().login(username, password);
+        portalLog("Login success", {
+          email: data?.candidate?.email,
+          expiresAt: data?.expiresAt,
+        });
         showToast("Login successful.", "success");
         showCandidatePortal(Api().sessionFromCandidate(data.candidate));
       } catch (err) {
+        portalLog("Login failed", { status: err?.status, message: err?.message });
         if (err?.status === 401) {
           setFieldError(
             passwordInput,
@@ -318,6 +339,11 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    portalLog("Live portal ready", {
+      environment: window.TBF_CONFIG?.environment,
+      apiBase: window.TBFPortalApi?._apiPrefix?.(),
+      page: window.location.href,
+    });
     purgeLegacyClientStorage();
     initLucide();
     initPasswordToggle();

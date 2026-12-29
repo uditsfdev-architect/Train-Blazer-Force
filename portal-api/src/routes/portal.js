@@ -5,14 +5,20 @@ import {
 } from "../cookies.js";
 import { checkLoginRateLimit } from "../rateLimit.js";
 import { PortalProxyError } from "../salesforceClient.js";
+import { portalLog, portalLogWarn } from "../portalLog.js";
 
 const MAX_SUBMIT_BYTES = 3 * 1024 * 1024;
 
 export function createPortalRouter(sf) {
   return async function portalRouter(req, res, pathname) {
+    const started = Date.now();
+    const logResult = (status, extra) => {
+      portalLog(req.method, pathname, "→", status, `${Date.now() - started}ms`, extra || "");
+    };
+    portalLog("incoming", req.method, pathname);
     try {
       if (pathname === "/api/portal/auth/login" && req.method === "POST") {
-        return handleLogin(req, res, sf);
+        return handleLogin(req, res, sf, logResult);
       }
       if (pathname === "/api/portal/auth/forgot" && req.method === "POST") {
         return handleForgot(req, res, sf);
@@ -23,6 +29,7 @@ export function createPortalRouter(sf) {
 
       const portalToken = getPortalTokenFromRequest(req);
       if (!portalToken) {
+        logResult(401, "no cookie");
         return sendJson(res, 401, {
           success: false,
           message: "Your session has expired. Please sign in again.",
@@ -31,6 +38,7 @@ export function createPortalRouter(sf) {
 
       if (pathname === "/api/portal/dashboard" && req.method === "GET") {
         const data = await sf.getDashboard(portalToken);
+        logResult(200);
         return sendJson(res, 200, { success: true, data });
       }
       if (pathname === "/api/portal/announcements" && req.method === "GET") {
@@ -83,17 +91,22 @@ export function createPortalRouter(sf) {
         return sendJson(res, 200, { success: true, data });
       }
 
+      logResult(404);
       sendJson(res, 404, { success: false, message: "Not found." });
     } catch (err) {
       if (err instanceof PortalProxyError) {
+        portalLogWarn(pathname, "Salesforce/proxy error", err.status, err.message);
         if (err.status === 401 && pathname !== "/api/portal/auth/login") {
           clearPortalSessionCookie(res);
         }
+        logResult(err.status, err.message);
         return sendJson(res, err.status, {
           success: false,
           message: err.message,
         });
       }
+      portalLogWarn(pathname, "Unhandled error", err);
+      logResult(500);
       sendJson(res, 500, {
         success: false,
         message: "Something went wrong. Please try again in a moment.",
@@ -102,9 +115,10 @@ export function createPortalRouter(sf) {
   };
 }
 
-async function handleLogin(req, res, sf) {
+async function handleLogin(req, res, sf, logResult) {
   const ip = req.socket?.remoteAddress || "";
   if (!checkLoginRateLimit(ip)) {
+    logResult?.(429, "rate limited");
     return sendJson(res, 429, {
       success: false,
       message: "Too many attempts. Try again in 15 minutes.",
@@ -116,29 +130,34 @@ async function handleLogin(req, res, sf) {
   const password = String(body.password || "");
 
   if (!username || !password) {
+    logResult?.(400, "missing fields");
     return sendJson(res, 400, {
       success: false,
       message: "Username and password are required.",
     });
   }
 
+  portalLog("auth/login attempt", username);
   let data;
   try {
     data = await sf.login(username, password);
   } catch (err) {
     if (err instanceof PortalProxyError && err.status === 401) {
+      logResult?.(401, "invalid credentials");
       return sendJson(res, 401, {
         success: false,
         message: "Invalid username or password.",
       });
     }
     if (err instanceof PortalProxyError && err.status === 429) {
+      logResult?.(429, "SF locked");
       return sendJson(res, 429, {
         success: false,
         message: "Too many attempts. Try again in 15 minutes.",
       });
     }
     if (err instanceof PortalProxyError && err.status === 503) {
+      logResult?.(503, err.message);
       return sendJson(res, 503, {
         success: false,
         message: err.message,
@@ -147,7 +166,9 @@ async function handleLogin(req, res, sf) {
     throw err;
   }
 
+  portalLog("auth/login ok", username);
   setPortalSessionCookie(res, data.sessionToken, data.expiresAt);
+  logResult?.(200, "cookie set");
   return sendJson(res, 200, {
     success: true,
     data: {

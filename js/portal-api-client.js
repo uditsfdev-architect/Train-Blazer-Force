@@ -2,6 +2,15 @@
 (function (global) {
   "use strict";
 
+  function portalLog(level, message, detail) {
+    if (global.TBF_CONFIG && global.TBF_CONFIG.portalDebug === false) return;
+    const prefix = "[TBF Portal API]";
+    const payload = detail !== undefined ? [message, detail] : [message];
+    if (level === "error") console.error(prefix, ...payload);
+    else if (level === "warn") console.warn(prefix, ...payload);
+    else console.log(prefix, ...payload);
+  }
+
   function apiPrefix() {
     const meta = document.querySelector('meta[name="tbf-portal-api-base"]');
     const fromMeta = meta?.getAttribute("content")?.trim();
@@ -34,6 +43,7 @@
   }
 
   async function request(method, path, body) {
+    const url = `${apiPrefix()}${path}`;
     const init = {
       method,
       credentials: "include",
@@ -44,12 +54,20 @@
       init.body = JSON.stringify(body);
     }
 
+    const logBody =
+      body && path.indexOf("/auth/login") !== -1
+        ? { username: body.username, password: "[redacted]" }
+        : body;
+
+    portalLog("info", "→ request", { method, url, body: logBody });
+
     let response;
     try {
-      response = await fetch(`${apiPrefix()}${path}`, init);
-    } catch {
+      response = await fetch(url, init);
+    } catch (networkErr) {
+      portalLog("error", "Network failure", { url, error: String(networkErr) });
       throw new PortalApiError(
-        "Unable to reach the portal server. Start portal-api or check your connection.",
+        "Unable to reach the live portal API. Check that /api/portal is proxied to portal-api (deploy/README.md).",
         0
       );
     }
@@ -61,13 +79,28 @@
       json = {};
     }
 
+    portalLog(
+      response.ok && json.success !== false ? "info" : "warn",
+      "← response",
+      {
+        method,
+        url,
+        status: response.status,
+        server: response.headers.get("server") || null,
+        success: json.success,
+        message: json.message,
+      }
+    );
+
     if (!response.ok || json.success === false) {
       let message = json.message || "Request failed.";
       if (isHtmlPortal404(response, json)) {
+        portalLog("error", "GitHub Pages 404 — portal API not proxied", {
+          hint: salesforcePortalHint(),
+        });
         message =
-          "Portal API is not reachable on trainblazerforce.com. GitHub Pages cannot run Node — proxy /api/portal to portal-api (deploy/README.md). Salesforce REST lives at " +
-          salesforcePortalHint() +
-          " and is reached via that proxy, not directly from the browser.";
+          "Live portal API is not reachable. Proxy /api/portal on trainblazerforce.com to portal-api (see deploy/README.md). Salesforce REST: " +
+          salesforcePortalHint();
       }
       throw new PortalApiError(message, response.status, json);
     }
@@ -112,5 +145,6 @@
       request("POST", `/progress/topics/${encodeURIComponent(topicKey)}/complete`),
     displayName,
     sessionFromCandidate,
+    _apiPrefix: apiPrefix,
   };
 })(typeof window !== "undefined" ? window : globalThis);
