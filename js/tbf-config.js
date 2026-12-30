@@ -1,10 +1,10 @@
 /**
  * Train Blazer Force — public URLs.
  *
- * Candidate portal: direct guest REST on Experience Cloud (like registration).
- *   POST …/salesforce-sites.com/services/apexrest/portal/?reqtype=verifyLogin
+ * Candidate portal: direct PortalRestResource v1 on Experience Cloud (guest REST).
+ *   https://…salesforce-sites.com/services/apexrest/portal/v1/*
  *
- * Homepage registration: same host, paths /register, /checkEmail, /websiteData.
+ * Registration: …/services/apexrest/register (js/custom.js).
  */
 (function (global) {
   "use strict";
@@ -21,23 +21,20 @@
 
   global.TBF_CONFIG = {
     environment: isLivePortal ? "live" : "non-live",
-    /** Browser calls Salesforce site REST directly (no Connected App / Node proxy). */
-    portalTransport: "salesforce-sites-direct",
+    portalTransport: "salesforce-v1-direct",
     portalDebug: true,
     publicSiteOrigin: PUBLIC_SITE,
     salesforceMyDomain: SF_MY_DOMAIN,
     salesforceExperienceSite: SF_SITE,
-    salesforcePortalRestV1: SF_MY_DOMAIN + "/services/apexrest/portal/v1",
+    /** Browser → PortalRestResource (no Connected App). */
+    salesforcePortalV1Base: SF_SITE + "/services/apexrest/portal/v1",
     salesforceGuestRestBase: SF_SITE + "/services/apexrest",
-    salesforcePortalLegacy: SF_SITE + "/services/apexrest/portal",
-    portalApiBase: null,
   };
 
   if (global.TBF_CONFIG.portalDebug && isLivePortal) {
     console.log("[TBF Portal] Live config", {
       host: host,
-      portalTransport: global.TBF_CONFIG.portalTransport,
-      salesforcePortalLegacy: global.TBF_CONFIG.salesforcePortalLegacy,
+      salesforcePortalV1Base: global.TBF_CONFIG.salesforcePortalV1Base,
     });
   }
 })(typeof window !== "undefined" ? window : globalThis);

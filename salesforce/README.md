@@ -33,10 +33,10 @@ sf project retrieve start --target-org uddeveloper \
 |-------|-----|
 | Public site | `https://trainblazerforce.com/` |
 | Candidate login UI | `https://trainblazerforce.com/loginportal/` |
-| **Portal login (browser, guest REST)** | `POST https://…salesforce-sites.com/services/apexrest/portal/?reqtype=verifyLogin` via `js/portal-api-client.js` |
+| **Candidate portal (browser)** | `https://…salesforce-sites.com/services/apexrest/portal/v1/*` — `PortalRestResource` via `js/portal-api-client.js` |
 | Homepage guest REST | `https://…salesforce-sites.com/services/apexrest/register`, etc. (`js/custom.js`) |
-| Portal v1 (server / integration user only) | `https://…my.salesforce.com/services/apexrest/portal/v1/*` — used by optional `portal-api` Node proxy |
+| Optional `portal-api` (OAuth) | `https://…my.salesforce.com/services/apexrest/portal/v1/*` if you use Connected App + Node |
 
-The live login portal calls **`PortalAuthAPI`** on the Experience Cloud site (no Connected App), same pattern as registration. After login, dashboard data comes from the **`candidate`** JSON returned on `verifyLogin` (stored in the browser session).
+Live portal calls **`PortalRestResource` v1** on the Experience Cloud site (no Connected App). Authenticated requests send **`X-Portal-Token`**. Responses use `{ success, data }`.
 
-Ensure the **Experience Cloud site guest profile** can access Apex class `PortalAuthAPI` (and CORS allows `https://trainblazerforce.com`).
+Guest site profile must allow Apex class **`PortalRestResource`**, and CORS must allow `https://trainblazerforce.com`.

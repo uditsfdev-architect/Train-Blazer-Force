@@ -335,7 +335,10 @@
   }
 
   async function checkLiveApiHealth() {
-    if (window.TBF_CONFIG?.portalTransport === "salesforce-sites-direct") {
+    if (
+      window.TBF_CONFIG?.portalTransport === "salesforce-sites-direct" ||
+      window.TBF_CONFIG?.portalTransport === "salesforce-v1-direct"
+    ) {
       const banner = $("#livePortalApiBanner");
       if (banner) banner.hidden = true;
       return;
@@ -376,7 +379,7 @@
     portalLog("Live portal ready", {
       environment: window.TBF_CONFIG?.environment,
       transport: window.TBF_CONFIG?.portalTransport,
-      salesforcePortal: window.TBF_CONFIG?.salesforcePortalLegacy,
+      salesforcePortalV1: window.TBF_CONFIG?.salesforcePortalV1Base,
       page: window.location.href,
     });
     purgeLegacyClientStorage();
