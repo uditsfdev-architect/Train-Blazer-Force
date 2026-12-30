@@ -33,10 +33,10 @@ sf project retrieve start --target-org uddeveloper \
 |-------|-----|
 | Public site | `https://trainblazerforce.com/` |
 | Candidate login UI | `https://trainblazerforce.com/loginportal/` |
-| Browser portal API | `https://trainblazerforce.com/api/portal/*` (must proxy to Node — see `deploy/README.md`) |
-| Portal Apex REST (v1) | `https://d2v000001uzk4eao-dev-ed.my.salesforce.com/services/apexrest/portal/v1/*` |
-| Homepage guest REST | `https://d2v000001uzk4eao-dev-ed.my.salesforce-sites.com/services/apexrest/*` |
+| **Portal login (browser, guest REST)** | `POST https://…salesforce-sites.com/services/apexrest/portal/?reqtype=verifyLogin` via `js/portal-api-client.js` |
+| Homepage guest REST | `https://…salesforce-sites.com/services/apexrest/register`, etc. (`js/custom.js`) |
+| Portal v1 (server / integration user only) | `https://…my.salesforce.com/services/apexrest/portal/v1/*` — used by optional `portal-api` Node proxy |
 
-**Why not call My Domain REST directly from the browser?** Every v1 call requires a **Connected App OAuth** access token on the server (`portal-api` + `SF_CLIENT_SECRET` in `.env`). The browser on GitHub Pages cannot hold that secret. `js/tbf-config.js` documents both domains; `portal-api/.env` already points `SF_INSTANCE_URL` at your My Domain.
+The live login portal calls **`PortalAuthAPI`** on the Experience Cloud site (no Connected App), same pattern as registration. After login, dashboard data comes from the **`candidate`** JSON returned on `verifyLogin` (stored in the browser session).
 
-Public registration uses **guest REST** on the Experience Cloud site (`js/custom.js`). The **signed-in portal** uses `portal-api` → OAuth → v1 Apex on My Domain.
+Ensure the **Experience Cloud site guest profile** can access Apex class `PortalAuthAPI` (and CORS allows `https://trainblazerforce.com`).

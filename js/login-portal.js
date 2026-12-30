@@ -335,9 +335,14 @@
   }
 
   async function checkLiveApiHealth() {
+    if (window.TBF_CONFIG?.portalTransport === "salesforce-sites-direct") {
+      const banner = $("#livePortalApiBanner");
+      if (banner) banner.hidden = true;
+      return;
+    }
     if (window.TBF_CONFIG?.environment !== "live") return;
     const api = window.TBFPortalApi;
-    if (!api?._isCrossOriginApi?.()) return;
+    if (!api?._apiPrefix) return;
     const healthUrl = `${api._apiPrefix().replace(/\/$/, "")}/health`;
     portalLog("Health check", { healthUrl });
     try {
@@ -370,7 +375,8 @@
   document.addEventListener("DOMContentLoaded", () => {
     portalLog("Live portal ready", {
       environment: window.TBF_CONFIG?.environment,
-      apiBase: window.TBFPortalApi?._apiPrefix?.(),
+      transport: window.TBF_CONFIG?.portalTransport,
+      salesforcePortal: window.TBF_CONFIG?.salesforcePortalLegacy,
       page: window.location.href,
     });
     purgeLegacyClientStorage();

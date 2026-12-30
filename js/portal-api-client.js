@@ -1,9 +1,10 @@
-/* Browser client — calls /api/portal only (never Salesforce). */
+/* Direct Salesforce guest REST on Experience Cloud (same pattern as registration). */
 (function (global) {
   "use strict";
 
   const SESSION_TOKEN_KEY = "tbf_portal_session_token";
   const SESSION_EXPIRES_KEY = "tbf_portal_session_expires";
+  const CANDIDATE_KEY = "tbf_portal_candidate";
 
   function portalLog(level, message, detail) {
     if (global.TBF_CONFIG && global.TBF_CONFIG.portalDebug === false) return;
@@ -14,69 +15,19 @@
     else console.log(prefix, ...payload);
   }
 
-  function apiPrefix() {
-    const meta = document.querySelector('meta[name="tbf-portal-api-base"]');
-    const fromMeta = meta?.getAttribute("content")?.trim();
-    if (fromMeta) return fromMeta.replace(/\/$/, "");
-    const fromConfig = global.TBF_CONFIG?.portalApiBase;
-    if (fromConfig) return String(fromConfig).replace(/\/$/, "");
-    return "/api/portal";
+  function portalLegacyBase() {
+    const base =
+      global.TBF_CONFIG?.salesforceGuestRestBase ||
+      "https://d2v000001uzk4eao-dev-ed.my.salesforce-sites.com/services/apexrest";
+    return base.replace(/\/$/, "") + "/portal";
   }
 
-  function isCrossOriginApi() {
-    const base = apiPrefix();
-    if (!/^https?:\/\//i.test(base)) return false;
-    try {
-      const apiHost = new URL(base).hostname;
-      return apiHost !== global.location.hostname;
-    } catch {
-      return false;
-    }
-  }
-
-  function getStoredSessionToken() {
-    try {
-      const exp = sessionStorage.getItem(SESSION_EXPIRES_KEY);
-      if (exp && Date.now() > Date.parse(exp)) {
-        clearStoredSession();
-        return "";
-      }
-      return sessionStorage.getItem(SESSION_TOKEN_KEY) || "";
-    } catch {
-      return "";
-    }
-  }
-
-  function saveStoredSession(token, expiresAt) {
-    if (!token) return;
-    try {
-      sessionStorage.setItem(SESSION_TOKEN_KEY, token);
-      if (expiresAt) sessionStorage.setItem(SESSION_EXPIRES_KEY, expiresAt);
-    } catch (_) {}
-  }
-
-  function clearStoredSession() {
-    try {
-      sessionStorage.removeItem(SESSION_TOKEN_KEY);
-      sessionStorage.removeItem(SESSION_EXPIRES_KEY);
-    } catch (_) {}
-  }
-
-  function salesforcePortalHint() {
-    const my = global.TBF_CONFIG?.salesforceMyDomain || "your-org.my.salesforce.com";
-    return `${my}/services/apexrest/portal/v1`;
-  }
-
-  function isHtmlPortal404(response, json) {
-    return (
-      response.status === 404 &&
-      (!json || json.success === undefined) &&
-      (response.headers.get("server") || "").toLowerCase().includes("github")
-    );
+  function legacyUrl(reqtype) {
+    return `${portalLegacyBase()}/?reqtype=${encodeURIComponent(reqtype)}`;
   }
 
   class PortalApiError extends Error {
-    constructor(message, status, body) {
+    constructor(message, status = 500, body) {
       super(message);
       this.name = "PortalApiError";
       this.status = status;
@@ -84,47 +35,75 @@
     }
   }
 
-  async function request(method, path, body) {
-    const url = `${apiPrefix()}${path}`;
-    const crossOrigin = isCrossOriginApi();
-    const init = {
-      method,
-      credentials: crossOrigin ? "omit" : "include",
-      headers: { Accept: "application/json" },
-    };
-    const sessionToken = getStoredSessionToken();
-    if (sessionToken && path !== "/auth/login") {
-      init.headers["X-Portal-Token"] = sessionToken;
-    }
-    if (body !== undefined) {
-      init.headers["Content-Type"] = "application/json";
-      init.body = JSON.stringify(body);
-    }
+  function clearStoredSession() {
+    try {
+      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      sessionStorage.removeItem(SESSION_EXPIRES_KEY);
+      sessionStorage.removeItem(CANDIDATE_KEY);
+    } catch (_) {}
+  }
 
-    const logBody =
-      body && path.indexOf("/auth/login") !== -1
-        ? { username: body.username, password: "[redacted]" }
-        : body;
+  function saveStoredSession(raw) {
+    if (!raw?.sessionToken || !raw?.candidate) return;
+    try {
+      sessionStorage.setItem(SESSION_TOKEN_KEY, raw.sessionToken);
+      if (raw.expiresAt) sessionStorage.setItem(SESSION_EXPIRES_KEY, raw.expiresAt);
+      sessionStorage.setItem(CANDIDATE_KEY, JSON.stringify(raw.candidate));
+    } catch (_) {}
+  }
 
-    portalLog("info", "→ request", {
-      method,
+  function getStoredCandidate() {
+    try {
+      const exp = sessionStorage.getItem(SESSION_EXPIRES_KEY);
+      if (exp && Date.now() > Date.parse(exp)) {
+        clearStoredSession();
+        throw new PortalApiError(
+          "Your session has expired. Please sign in again.",
+          401
+        );
+      }
+      const raw = sessionStorage.getItem(CANDIDATE_KEY);
+      if (!raw) {
+        throw new PortalApiError(
+          "Your session has expired. Please sign in again.",
+          401
+        );
+      }
+      return JSON.parse(raw);
+    } catch (err) {
+      if (err instanceof PortalApiError) throw err;
+      throw new PortalApiError(
+        "Your session has expired. Please sign in again.",
+        401
+      );
+    }
+  }
+
+  async function legacyPost(reqtype, body) {
+    const url = legacyUrl(reqtype);
+    portalLog("info", "→ Salesforce guest REST", {
+      reqtype,
       url,
-      crossOrigin,
-      hasSessionHeader: Boolean(init.headers["X-Portal-Token"]),
-      body: logBody,
+      body:
+        reqtype === "verifyLogin"
+          ? { username: body?.username, password: "[redacted]" }
+          : body,
     });
 
     let response;
     try {
-      response = await fetch(url, init);
+      response = await fetch(url, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body || {}),
+      });
     } catch (networkErr) {
       portalLog("error", "Network failure", { url, error: String(networkErr) });
       throw new PortalApiError(
-        crossOrigin
-          ? "Cannot reach portal-api on Render (" +
-              apiPrefix() +
-              "). A CORS / Failed to fetch error usually means the Render service is not deployed yet — see deploy/RENDER_LIVE.md, then open …/api/portal/health in the browser."
-          : "Unable to reach the live portal API. Proxy /api/portal to portal-api (deploy/README.md).",
+        "Unable to reach the Salesforce portal. Check your connection or CORS on the Experience Cloud site.",
         0
       );
     }
@@ -136,41 +115,36 @@
       json = {};
     }
 
-    portalLog(
-      response.ok && json.success !== false ? "info" : "warn",
-      "← response",
-      {
-        method,
-        url,
-        status: response.status,
-        server: response.headers.get("server") || null,
-        success: json.success,
-        message: json.message,
-      }
+    portalLog(json.success ? "info" : "warn", "← Salesforce", {
+      reqtype,
+      status: response.status,
+      success: json.success,
+      message: json.message,
+    });
+
+    if (!response.ok || json.success !== true) {
+      const message = json.message || "Request failed.";
+      const status =
+        reqtype === "verifyLogin" && response.status === 401
+          ? 401
+          : response.status >= 400
+            ? response.status
+            : 401;
+      throw new PortalApiError(
+        reqtype === "verifyLogin" ? message || "Invalid username or password." : message,
+        status,
+        json
+      );
+    }
+
+    return json;
+  }
+
+  function notOnGuestApi() {
+    throw new PortalApiError(
+      "This action requires the portal v1 API on the server. Direct site login supports view-only data from your sign-in.",
+      503
     );
-
-    if (!response.ok || json.success === false) {
-      let message = json.message || "Request failed.";
-      if (isHtmlPortal404(response, json)) {
-        portalLog("error", "GitHub Pages 404 — use Render portal API URL", {
-          hint: global.TBF_CONFIG?.livePortalApiBase || "(set in tbf-config.js)",
-        });
-        message =
-          "GitHub Pages cannot serve /api/portal. Set livePortalApiBase in js/tbf-config.js to your Render portal-api URL (see deploy/README.md).";
-      }
-      throw new PortalApiError(message, response.status, json);
-    }
-
-    const data = json.data;
-    if (path === "/auth/login" && data?.sessionToken) {
-      saveStoredSession(data.sessionToken, data.expiresAt);
-      portalLog("info", "Session stored for cross-origin API");
-    }
-    if (path === "/auth/logout") {
-      clearStoredSession();
-    }
-
-    return data;
   }
 
   function displayName(candidate) {
@@ -193,25 +167,69 @@
 
   global.TBFPortalApi = {
     PortalApiError,
-    login: (username, password) =>
-      request("POST", "/auth/login", { username, password }),
-    forgot: (username) => request("POST", "/auth/forgot", { username }),
-    logout: () => request("POST", "/auth/logout"),
-    getDashboard: () => request("GET", "/dashboard"),
-    getAnnouncements: () => request("GET", "/announcements"),
-    getCalendar: () => request("GET", "/calendar"),
-    getAssignments: () => request("GET", "/assignments"),
-    getAttendance: () => request("GET", "/attendance"),
-    getJourney: () => request("GET", "/journey"),
-    getCertificate: () => request("GET", "/certificate"),
-    submitAssignment: (assignmentId, payload) =>
-      request("POST", `/assignments/${encodeURIComponent(assignmentId)}/submit`, payload),
-    completeTopic: (topicKey) =>
-      request("POST", `/progress/topics/${encodeURIComponent(topicKey)}/complete`),
+
+    login: async (username, password) => {
+      const raw = await legacyPost("verifyLogin", { username, password });
+      if (!raw.sessionToken) {
+        throw new PortalApiError(
+          "Login succeeded but no session was returned from Salesforce.",
+          500
+        );
+      }
+      saveStoredSession(raw);
+      return { candidate: raw.candidate, expiresAt: raw.expiresAt };
+    },
+
+    forgot: async (username) => {
+      const raw = await legacyPost("forgetpassword", { username });
+      return { message: raw.message };
+    },
+
+    logout: async () => {
+      clearStoredSession();
+      return {};
+    },
+
+    getDashboard: async () => getStoredCandidate(),
+
+    getAnnouncements: async () => {
+      const c = getStoredCandidate();
+      return { announcements: c.announcements || [] };
+    },
+
+    getCalendar: async () => {
+      const c = getStoredCandidate();
+      return { batchCalendar: c.batchCalendar || {} };
+    },
+
+    getAssignments: async () => {
+      const c = getStoredCandidate();
+      return { assignments: c.assignments || [] };
+    },
+
+    getAttendance: async () => {
+      const c = getStoredCandidate();
+      return { attendance: c.attendance || {} };
+    },
+
+    getJourney: async () => {
+      const c = getStoredCandidate();
+      return { journey: c.journey || {} };
+    },
+
+    getCertificate: async () => {
+      const c = getStoredCandidate();
+      return { certificate: c.certificate || {} };
+    },
+
+    submitAssignment: notOnGuestApi,
+    completeTopic: notOnGuestApi,
+
     displayName,
     sessionFromCandidate,
-    _apiPrefix: apiPrefix,
-    _isCrossOriginApi: isCrossOriginApi,
+    _apiPrefix: () => portalLegacyBase(),
+    _isCrossOriginApi: () => true,
+    _isDirectSalesforce: () => true,
     clearStoredSession,
   };
 })(typeof window !== "undefined" ? window : globalThis);

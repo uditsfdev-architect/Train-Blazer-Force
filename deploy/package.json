@@ -1,10 +1,10 @@
 {
-  "name": "tbf-portal-api-proxy",
+  "name": "tbf-portal-api-cloudflare",
   "private": true,
   "type": "module",
   "scripts": {
     "deploy": "wrangler deploy",
-    "secret:origin": "wrangler secret put PORTAL_API_ORIGIN"
+    "setup-secrets": "echo 'Run: wrangler secret put SF_INSTANCE_URL (and SF_TOKEN_URL, SF_CLIENT_ID, SF_CLIENT_SECRET)'"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

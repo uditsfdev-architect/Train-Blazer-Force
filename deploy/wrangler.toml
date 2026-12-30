@@ -1,10 +1,10 @@
-# Deploy from repo root: cd deploy && npm install && npx wrangler deploy
-# Set secret once: npx wrangler secret put PORTAL_API_ORIGIN
-# (value = Render service URL, e.g. https://tbf-portal-api.onrender.com)
-
-name = "tbf-portal-api-proxy"
-main = "cloudflare-portal-api-proxy.js"
+# Portal API on Cloudflare (no Render). CLI only: cd deploy && npm install && npx wrangler login && npm run setup-secrets && npm run deploy
+name = "tbf-portal-api"
+main = "cloudflare-portal-api.js"
 compatibility_date = "2024-11-01"
 
-# Add route in Cloudflare dashboard if wrangler route deploy fails:
-# trainblazerforce.com/api/portal/*
+# Requires trainblazerforce.com on Cloudflare DNS. Adjust pattern if your zone differs.
+routes = [
+  { pattern = "trainblazerforce.com/api/portal*", zone_name = "trainblazerforce.com" },
+  { pattern = "www.trainblazerforce.com/api/portal*", zone_name = "trainblazerforce.com" },
+]

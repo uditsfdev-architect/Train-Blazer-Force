@@ -10,7 +10,11 @@ This repo holds **three** pieces in one git project:
 
 The static site on **GitHub Pages** (`trainblazerforce.com`) cannot run `portal-api`. Browser calls to `/api/portal/*` hit GitHub’s 404 page unless you proxy them to a Node host.
 
-## Recommended for live: GitHub Pages + Render (no Cloudflare required)
+## Recommended for live: GitHub Pages + Cloudflare Worker (no Render)
+
+See **[CLOUDFLARE_LIVE.md](./CLOUDFLARE_LIVE.md)** — deploy `/api/portal` via `wrangler` CLI.
+
+## Alternative: GitHub Pages + Render
 
 GitHub Pages cannot serve `/api/portal`. The live login portal calls **portal-api on Render** directly (CORS + `X-Portal-Token` session).
 
