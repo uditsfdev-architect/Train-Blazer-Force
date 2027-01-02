@@ -3,6 +3,7 @@ import {
   createOAuthHelpers,
   genericMessageForStatus,
 } from "./salesforceOAuth.js";
+import { portalLog, redactPortalJsonForLog } from "./portalLog.js";
 
 export { PortalProxyError } from "./salesforceOAuth.js";
 
@@ -52,6 +53,13 @@ export function createSalesforceClient(config, fetchImpl = globalThis.fetch) {
       token = await oauth.refreshAccessToken();
       ({ res, raw } = await doFetch(token));
     }
+
+    portalLog("← SF portal/v1 response", {
+      method,
+      path,
+      status: res.status,
+      body: redactPortalJsonForLog(raw),
+    });
 
     if (res.ok && raw?.success === true) {
       return raw.data;

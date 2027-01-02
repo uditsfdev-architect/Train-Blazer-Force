@@ -5,7 +5,7 @@ import {
 } from "../cookies.js";
 import { checkLoginRateLimit } from "../rateLimit.js";
 import { PortalProxyError } from "../salesforceClient.js";
-import { portalLog, portalLogWarn } from "../portalLog.js";
+import { portalLog, portalLogWarn, redactPortalJsonForLog } from "../portalLog.js";
 import { isCrossOriginPortalRequest } from "../portalCors.js";
 
 const MAX_SUBMIT_BYTES = 3 * 1024 * 1024;
@@ -257,6 +257,10 @@ function validateSubmitBody(body) {
 }
 
 function sendJson(res, status, payload) {
+  portalLog("← /api/portal response", {
+    status,
+    body: redactPortalJsonForLog(payload),
+  });
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.end(JSON.stringify(payload));

@@ -1,6 +1,130 @@
-/* Display helpers only — all portal data comes from Salesforce via /api/portal. */
+/* Display helpers — portal payloads from Salesforce; static curriculum for topic-by-topic UI. */
 (function (global) {
   "use strict";
+
+  /**
+   * Topic IDs align with Course_Topic__c Topic_Key__c when configured in Salesforce.
+   */
+  const CURRICULUM_PHASES = [
+    {
+      id: "admin",
+      title: "Salesforce Admin",
+      tag: "Core",
+      icon: "shield-check",
+      weeks: "Weeks 1–4",
+      summary: "CRM fundamentals, security, automation, and reporting.",
+      topics: [
+        { id: "admin-crm", title: "CRM & cloud concepts · Org navigation" },
+        { id: "admin-security", title: "Users, profiles & permission sets" },
+        { id: "admin-data-model", title: "Objects, fields & relationships" },
+        { id: "admin-validation", title: "Validation rules & formula fields" },
+        { id: "admin-layouts", title: "Page layouts & record types" },
+        { id: "admin-flows", title: "Flow Builder automation" },
+        { id: "admin-reports", title: "Reports & dashboards" },
+        { id: "admin-clouds", title: "Sales Cloud & Service Cloud" },
+        { id: "admin-data", title: "Data import & export" },
+        { id: "admin-agentforce", title: "AI & Agentforce basics" },
+      ],
+    },
+    {
+      id: "developer",
+      title: "Salesforce Developer",
+      tag: "Build",
+      icon: "code-2",
+      weeks: "Weeks 5–8",
+      summary: "Apex, LWC, integrations, and scalable delivery practices.",
+      topics: [
+        { id: "dev-apex", title: "Apex programming & triggers" },
+        { id: "dev-soql", title: "SOQL & SOSL" },
+        { id: "dev-lwc", title: "Lightning Web Components" },
+        { id: "dev-visualforce", title: "Visualforce development" },
+        { id: "dev-flow-dev", title: "Advanced flow automation" },
+        { id: "dev-rest", title: "REST API & integrations" },
+        { id: "dev-async", title: "Async Apex & platform events" },
+        { id: "dev-sharing", title: "Security & sharing" },
+        { id: "dev-agentforce", title: "Agentforce development basics" },
+        { id: "dev-tooling", title: "VS Code, Git, SFDX · testing & debugging" },
+      ],
+    },
+    {
+      id: "ai",
+      title: "AI & Modern Tools",
+      tag: "Accelerate",
+      icon: "sparkles",
+      weeks: "Weeks 9–10",
+      summary: "AI-assisted development and interview-ready confidence.",
+      topics: [
+        { id: "ai-copilot", title: "GitHub Copilot — AI pair programming" },
+        { id: "ai-cursor", title: "Cursor IDE — AI-first workflow" },
+        { id: "ai-vscode", title: "VS Code AI assistance" },
+        { id: "ai-einstein", title: "Einstein & Prompt Builder basics" },
+        { id: "ai-interview", title: "Interview prep frameworks & mock drills" },
+        { id: "ai-capstone", title: "Assignments, quizzes & certificate" },
+      ],
+    },
+  ];
+
+  function flatTopics() {
+    return CURRICULUM_PHASES.flatMap((phase) =>
+      phase.topics.map((topic) => ({ ...topic, phaseId: phase.id }))
+    );
+  }
+
+  function readCurriculumProgress(candidate) {
+    const journey = journeyView(candidate);
+    const completedFromList = journey.topics
+      .filter((t) => t.completed)
+      .map((t) => t.id);
+    const completedIds = [
+      ...new Set([...journey.completedTopicIds, ...completedFromList]),
+    ];
+
+    const all = flatTopics();
+    const total = all.length;
+    let percent = Number(journey.percentComplete);
+    if (!Number.isFinite(percent)) {
+      percent = total
+        ? Math.round((completedIds.length / total) * 100)
+        : journey.topics.length
+          ? Math.round(
+              (journey.topics.filter((t) => t.completed).length /
+                journey.topics.length) *
+                100
+            )
+          : 0;
+    }
+    percent = Math.max(0, Math.min(100, Math.round(percent)));
+
+    const completedSet = new Set(completedIds);
+    let currentTopicId = journey.currentTopicId || "";
+    if (!currentTopicId) {
+      const firstOpen = all.find((t) => !completedSet.has(t.id));
+      currentTopicId = firstOpen?.id || "";
+    }
+
+    return {
+      completedIds,
+      completedSet,
+      currentTopicId,
+      percent,
+      totalTopics: total,
+      completedCount: completedIds.length,
+    };
+  }
+
+  function topicStatus(topicId, progress) {
+    if (progress.completedSet.has(topicId)) return "done";
+    if (topicId === progress.currentTopicId) return "current";
+    return "upcoming";
+  }
+
+  function activeCurriculumPhaseId(progress) {
+    return (
+      CURRICULUM_PHASES.find((p) =>
+        p.topics.some((t) => t.id === progress.currentTopicId)
+      )?.id || CURRICULUM_PHASES[0].id
+    );
+  }
 
   function asArray(value) {
     return Array.isArray(value) ? value : [];
@@ -146,6 +270,11 @@
   }
 
   global.TBFCandidatePortalData = {
+    CURRICULUM_PHASES,
+    flatTopics,
+    readCurriculumProgress,
+    topicStatus,
+    activeCurriculumPhaseId,
     journeyView,
     announcementsList,
     batchCalendar,

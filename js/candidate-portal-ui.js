@@ -153,6 +153,57 @@
     return `<ul class="candidate-assignment-list">${assignments.map(renderAssignmentItem).join("")}</ul>`;
   }
 
+  function renderPhase(phase, progress, openByDefault) {
+    const doneCount = phase.topics.filter((t) =>
+      progress.completedSet.has(t.id)
+    ).length;
+    const topicsHtml = phase.topics
+      .map((topic) => {
+        const status = Data.topicStatus(topic.id, progress);
+        const icon =
+          status === "done" ? "check" : status === "current" ? "play" : "circle";
+        return `
+          <li class="candidate-topic candidate-topic--${status}">
+            <span class="candidate-topic-marker" aria-hidden="true"><i data-lucide="${icon}"></i></span>
+            <span class="candidate-topic-title">${escapeHtml(topic.title)}</span>
+            <span class="candidate-topic-badge">${status === "done" ? "Done" : status === "current" ? "In progress" : "Up next"}</span>
+          </li>`;
+      })
+      .join("");
+
+    return `
+      <div class="candidate-phase tbf-acc-item${openByDefault ? " is-open" : ""}" data-phase-id="${escapeHtml(phase.id)}">
+        <button class="tbf-acc-trigger candidate-phase-trigger" type="button" aria-expanded="${openByDefault ? "true" : "false"}">
+          <span class="candidate-phase-head">
+            <span class="candidate-phase-icon"><i data-lucide="${escapeHtml(phase.icon)}"></i></span>
+            <span>
+              <span class="candidate-phase-title">${escapeHtml(phase.title)}</span>
+              <span class="candidate-phase-sub">${escapeHtml(phase.weeks)} · ${doneCount}/${phase.topics.length} topics</span>
+            </span>
+          </span>
+          <span class="candidate-phase-tag">${escapeHtml(phase.tag)}</span>
+          <i data-lucide="chevron-down"></i>
+        </button>
+        <div class="tbf-acc-panel">
+          <div class="tbf-acc-panel-inner">
+            <p class="candidate-phase-summary">${escapeHtml(phase.summary)}</p>
+            <ul class="candidate-topic-list">${topicsHtml}</ul>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function bindPhaseAccordions(root) {
+    root.querySelectorAll(".candidate-phase-trigger").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = btn.closest(".candidate-phase");
+        const isOpen = item?.classList.contains("is-open");
+        item?.classList.toggle("is-open", !isOpen);
+        btn.setAttribute("aria-expanded", isOpen ? "false" : "true");
+      });
+    });
+  }
+
   function renderJourneyTopics(journey, tz) {
     if (!journey.topics.length) {
       return `<p class="candidate-empty-note">Your topic list will appear when your course is configured in Salesforce.</p>`;
@@ -338,6 +389,7 @@
 
     const candidate = session?.candidate || {};
     const journey = Data.journeyView(candidate);
+    const curriculumProgress = Data.readCurriculumProgress(candidate);
     const schedule = Data.scheduleSummary(candidate);
     const announcements = Data.announcementsList(candidate);
     const batchCal = Data.batchCalendar(candidate);
@@ -404,9 +456,14 @@
       ${renderJourneyTopics(journey, tz)}`;
 
     $("#portalScheduleGrid").innerHTML = renderScheduleCards(schedule);
-    $("#portalCurriculum").innerHTML = "";
+
+    const activePhaseId = Data.activeCurriculumPhaseId(curriculumProgress);
+    $("#portalCurriculum").innerHTML = Data.CURRICULUM_PHASES.map((phase) =>
+      renderPhase(phase, curriculumProgress, phase.id === activePhaseId)
+    ).join("");
 
     bindInteractions(root);
+    bindPhaseAccordions(root);
     if (global.lucide?.createIcons) global.lucide.createIcons();
     document.title = `${greet} · Candidate Portal | Train Blazer Force`;
   }

@@ -14,6 +14,16 @@
     else console.log(prefix, ...payload);
   }
 
+  function redactResponseForLog(path, json) {
+    if (!json || typeof json !== "object") return json;
+    const out = { ...json };
+    if (path.startsWith("/auth/login") && out.data && typeof out.data === "object") {
+      out.data = { ...out.data };
+      if (out.data.sessionToken) out.data.sessionToken = "[redacted]";
+    }
+    return out;
+  }
+
   function portalV1Base() {
     if (global.TBF_CONFIG?.salesforcePortalV1Base) {
       return String(global.TBF_CONFIG.salesforcePortalV1Base).replace(/\/$/, "");
@@ -122,13 +132,14 @@
 
     portalLog(
       response.ok && json.success !== false ? "info" : "warn",
-      "← portal/v1",
+      "← portal/v1 response",
       {
         method,
+        path,
         url,
         status: response.status,
-        success: json.success,
-        message: json.message,
+        ok: response.ok,
+        body: redactResponseForLog(path, json),
       }
     );
 
